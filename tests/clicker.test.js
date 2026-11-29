@@ -1,0 +1,277 @@
+// node --test tests/
+const test = require('node:test');
+const assert = require('node:assert');
+require('../js/clicker-core.js');
+const SC = globalThis.SC;
+
+function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+/** A greedy idle player: taps a bit, buys the cheapest useful thing. */
+function play(seconds, opts) {
+  opts = opts || {};
+  const rng = seeded(opts.seed || 7);
+  const s = SC.newState('Test Co');
+  const order = [];
+  let t = 1000;
+  for (let i = 0; i < seconds; i++) {
+    t += 1;
+    for (let k = 0; k < (opts.taps == null ? 3 : opts.taps); k++) SC.click(s, t);
+    SC.tick(s, 1, t);
+    for (const f of SC.checkUnlocks(s)) order.push(f);
+    SC.checkAchievements(s);
+    if (!opts.skipBills) SC.payAll(s);
+    const saving = !opts.skipBills && s.bills.some((b) => !b.paid && b.due - SC.day(s) <= 4); // save up for bills due soon
+    s.inbox.length = 0;
+    if (opts.trace && i % 600 === 0 && s.unlocked.bills) { const c = SC.costs(s); opts.trace.push(`day ${SC.day(s)}: income/day ${SC.fmt(SC.incomePerDay(s))}, costs/day ${SC.fmt(c.total)} (${Math.round(c.total / Math.max(1, SC.incomePerDay(s)) * 100)}%), stage ${SC.STAGES[SC.stageIdx(s)].name}`); }
+    if (opts.borrow && s.unlocked.bank && !s.mom.borrowed) SC.borrowMom(s, t);
+    if (opts.borrow && s.mom.borrowed && !s.mom.repaid && s.cash > s.mom.amount * 3) SC.repayMom(s);
+    if (saving) continue;
+    for (const u of SC.availableUpgrades(s)) if (s.cash >= u.cost * 1.5) SC.buyUpgrade(s, u.id);
+    for (const key of Object.keys(SC.CAMPAIGNS)) { const inf = SC.campaignInfo(s, key); if (inf.unlocked && inf.ready && !inf.active && s.cash > SC.campaignCost(s, key) * 3) SC.runCampaign(s, key, rng); }
+    let best = null, bestScore = 0;
+    for (const h of SC.HIRES) {
+      const c = SC.cost(h.id, s.owned[h.id] || 0, 1);
+      const score = h.cps / c;
+      if (c <= s.cash && score > bestScore) { best = h.id; bestScore = score; }
+    }
+    if (best) SC.buy(s, best, 1);
+    if (s.unlocked.hurdles && i % 180 === 0) { const h = SC.pickHurdle(s, rng); if (h) SC.resolveHurdle(s, h.id, Math.floor(rng() * h.choices.length), t, rng); }
+    if (s.unlocked.golden && i % 120 === 0) SC.goldenReward(s, t, rng);
+    for (const k of ['cash', 'earned', 'allTime']) assert.ok(Number.isFinite(s[k]) && s[k] >= 0, `${k} = ${s[k]}`);
+  }
+  return { s, order, t };
+}
+
+test('features unlock in a gentle order as you play', () => {
+  const { s, order } = play(1800);
+  assert.deepStrictEqual(order.slice(0, 3), ['shop', 'boosts', 'bank']);
+  assert.ok(order.includes('golden') && order.includes('hurdles') && order.includes('invest'), order.join());
+  assert.ok(s.owned.granny > 0, 'grandmas get hired early');
+  console.log(`  30 min: ${SC.fmt(s.earned)} earned, ${SC.fmt(SC.baseCps(s))}/s, stage ${SC.STAGES[SC.stageIdx(s)].name}`);
+});
+
+test('a dedicated session reaches the billion and can go public', () => {
+  const { s } = play(4 * 3600, { taps: 4, borrow: true });
+  console.log(`  4 h: ${SC.fmt(s.earned)} earned, ${SC.fmt(SC.baseCps(s))}/s, stage ${SC.STAGES[SC.stageIdx(s)].name}`);
+  assert.ok(s.earned >= 1e9, 'should be able to IPO within a few hours of play');
+  const stars = s.stars;
+  const r = SC.ipo(s);
+  assert.ok(r && r.gain >= 1);
+  assert.equal(s.cash, 0); assert.equal(SC.totalOwned(s), 0);
+  assert.ok(s.stars > stars && s.allTime > 1e9, 'fame and lifetime survive the reset');
+  assert.ok(s.mom.repaid, 'Mom status carries over');
+});
+
+test('Mom & Dad lend exactly once and can be paid back', () => {
+  const s = SC.newState('x');
+  const amt = SC.borrowMom(s, 0);
+  assert.ok(amt >= 1000); assert.equal(s.cash, amt); assert.equal(s.earned, 0, 'a loan is not income');
+  assert.equal(SC.borrowMom(s, 10), null, 'no second loan');
+  s.cash = amt - 1; assert.equal(SC.repayMom(s), false);
+  s.cash = amt + 5; assert.equal(SC.repayMom(s), true); assert.equal(s.cash, 5);
+  assert.equal(SC.repayMom(s), false, 'cannot pay twice');
+  s.owned.granny = 10;
+  const withCookies = SC.baseCps(s); s.mom.repaid = false; assert.ok(withCookies > SC.baseCps(s), 'repaying gives a bonus');
+});
+
+test('investors dilute ownership and respect the cooldown', () => {
+  const s = SC.newState('x'); s.owned.robot = 5;
+  const r = SC.takeDeal(s, 'shark', 1000, () => 0.9);
+  assert.ok(r && s.ownership === 85 && s.smartMoney === 1);
+  assert.equal(SC.takeDeal(s, 'angel', 1010), null, 'cooldown');
+  assert.ok(SC.takeDeal(s, 'angel', 1000 + SC.PITCH_COOLDOWN) !== null);
+});
+
+test('numbers read like words', () => {
+  assert.equal(SC.fmt(0), '$0'); assert.equal(SC.fmt(1234), '$1,234');
+  assert.equal(SC.fmt(2.5e6), '$2.5 million'); assert.equal(SC.fmt(1e9), '$1 billion');
+});
+
+test('the first helpers are family and an AI assistant, not interns', () => {
+  assert.deepStrictEqual(SC.HIRES.slice(0, 4).map((h) => h.id), ['sibling', 'robot', 'granny', 'intern']);
+  const vis = SC.hireVisibility(SC.newState('x'));
+  assert.equal(vis[0], 'mystery', 'only the next helper is teased at the start');
+  for (const h of SC.HIRES) assert.ok(SC.UPGRADES.some((u) => u.target === h.id), `${h.id} has a boost`);
+});
+
+test('old saves (previous hiring order) keep their earning power', () => {
+  const old = { v: 1, owned: { intern: 10, granny: 5, robot: 2 }, upgrades: ['click1', 'intern1', 'intern10', 'granny1'] };
+  const s = SC.migrate(Object.assign(SC.newState('x'), old, { v: 1 }));
+  assert.deepStrictEqual(s.owned, { sibling: 10, robot: 5, granny: 2 });
+  assert.deepStrictEqual(s.upgrades.sort(), ['click1', 'robot1', 'sibling1', 'sibling5'].sort());
+  assert.equal(s.v, 2);
+});
+
+test('real-life moves can fail: you pay, the move stays available, and odds improve', () => {
+  const s = SC.newState('x'); s.earned = 1e6; s.cash = 1e6;
+  const r1 = SC.buyUpgrade(s, 'real_pitch', () => 0.99); // unlucky roll
+  assert.equal(r1, false, 'pitch needs investors unlocked');
+  s.unlocked.invest = true;
+  const fail = SC.buyUpgrade(s, 'real_pitch', () => 0.99);
+  assert.ok(fail.real && !fail.success && fail.text);
+  assert.equal(s.cash, 1e6 - SC.UPGRADES.find((u) => u.id === 'real_pitch').cost, 'you still pay');
+  assert.ok(SC.availableUpgrades(s).some((u) => u.id === 'real_pitch'), 'the move comes back');
+  assert.ok(Math.abs(SC.realChance(s, 'pitch') - 0.6) < 1e-9, 'learned something: +15%');
+  const win = SC.buyUpgrade(s, 'real_pitch', () => 0.1);
+  assert.ok(win.success && s.upgrades.includes('real_pitch'));
+  SC.checkAchievements(s);
+  assert.ok(s.achievements.includes('failup'));
+});
+
+test('staff problems stop that helper and drain money until you fix them', () => {
+  const s = SC.newState('x'); s.owned = { granny: 10, sibling: 5 }; s.cash = 10000;
+  const before = SC.baseCps(s);
+  const p = SC.startProblem(s, 0, () => 0.1); // biggest earner: grandmas
+  assert.equal(p.id, 'granny');
+  assert.ok(SC.baseCps(s) < before && SC.hireCps(s, 'granny') === 0, 'grandmas stop working');
+  const cashBefore = s.cash; SC.tick(s, 10, 10);
+  assert.ok(s.cash < cashBefore + SC.baseCps(s) * 10, 'money drains');
+  assert.ok(s.problem.lost > 0);
+  assert.equal(SC.startProblem(s, 0), null, 'only one problem at a time');
+  const cost = SC.fixCost(s);
+  s.cash = cost - 1; assert.equal(SC.fixProblem(s, 'pay'), null, 'cannot afford the fix');
+  const fixed = SC.fixProblem(s, 'tap');
+  assert.ok(fixed && fixed.tip && !s.problem && s.problemsFixed === 1);
+  assert.equal(SC.baseCps(s), before, 'back to work');
+  s.cash = 0; SC.startProblem(s, 0); SC.tick(s, 100, 100); assert.ok(s.cash >= 0, 'never below zero');
+});
+
+test('bills arrive every 5 days, give 10 days to pay, then charge interest', () => {
+  const s = SC.newState('x'); s.owned = { sibling: 20, robot: 5 }; s.earned = 2000; s.cash = 0;
+  SC.checkUnlocks(s);
+  assert.ok(s.unlocked.bills);
+  for (let d = 0; d < 5 * 12; d++) SC.tick(s, 5, 0);
+  const bills = s.bills.filter((b) => !b.paid);
+  assert.ok(bills.length >= 1, 'first bills after 5 days');
+  const b = bills[0];
+  assert.equal(b.due, b.issued + 10);
+  const before = b.amount;
+  for (let d = 0; d < 10 * 12; d++) { s.cash = 0; SC.tick(s, 5, 0); }
+  assert.equal(b.amount, before, 'no interest before the due date');
+  for (let d = 0; d < 12; d++) { s.cash = 0; SC.tick(s, 5, 0); }
+  assert.ok(b.amount > before, 'interest once overdue');
+  assert.ok(s.inbox.some((e) => e.type === 'overdue'));
+  s.cash = 1e9; assert.ok(SC.payBill(s, b.id)); assert.ok(b.paid);
+});
+
+test('ignoring bills long enough ends in bankruptcy; endings start a new run with fame', () => {
+  const s = SC.newState('x'); s.owned = { sibling: 50 }; s.earned = 2000; s.cash = 0;
+  SC.checkUnlocks(s);
+  for (let d = 0; d < 40 * 12 && !s.inbox.some((e) => e.type === 'bankrupt'); d++) { s.cash = 0; SC.tick(s, 5, 0); }
+  assert.ok(s.inbox.some((e) => e.type === 'bankrupt'));
+  const f = SC.endRun(s, 'bankrupt'); assert.equal(f.gain, 0); assert.equal(f.win, false);
+  SC.newRun(s); assert.equal(s.finished, null); assert.equal(s.bills.length, 0);
+  // a buyer
+  s.earned = 6e7; s.acqOffer = { buyer: 'MegaCorp', price: 1e9, negotiated: false };
+  const r = SC.acceptAcquisition(s); assert.ok(r.win && r.payout === 1e9 && r.gain >= 1);
+  SC.checkAchievements(s); assert.ok(s.achievements.includes('sold'));
+});
+
+test('costs are a real but manageable share of income across a run', () => {
+  const trace = [];
+  const { s } = play(3 * 3600, { taps: 4, trace });
+  trace.forEach((l) => console.log('  ' + l));
+  assert.ok(!s.bills.some((b) => !b.paid && SC.day(s) - b.due >= SC.BANKRUPT_AFTER), 'a bill-paying player never goes bankrupt');
+});
+
+test('campaigns: temporary boost, then a cooldown, then they come back', () => {
+  const s = SC.newState('x'); s.owned = { sibling: 30, robot: 10 }; s.earned = 5000; s.cash = 1e6;
+  const base = SC.cps(s, 0);
+  assert.equal(SC.UPGRADES.some((u) => u.id === 'real_flyers'), false, 'flyers are a campaign, not a one-time upgrade');
+  const r = SC.runCampaign(s, 'flyers', () => 0.1);
+  assert.ok(r.success);
+  assert.ok(Math.abs(SC.cps(s, 0) - base * 1.3) < 1e-6, 'boost is active');
+  assert.equal(SC.runCampaign(s, 'flyers', () => 0.1), null, 'cannot run while active / cooling down');
+  for (let i = 0; i < 12 + 1; i++) SC.tick(s, 5, 0); // a bit over a day
+  assert.ok(Math.abs(SC.cps(s, 0) - base) < 1e-6, 'boost wore off after a day');
+  assert.equal(SC.campaignInfo(s, 'flyers').ready, false, 'still cooling down');
+  for (let i = 0; i < 3 * 12; i++) SC.tick(s, 5, 0);
+  assert.ok(SC.campaignInfo(s, 'flyers').ready, 'back after its cooldown');
+  assert.ok(s.inbox.some((e) => e.type === 'campaignReady' && e.key === 'flyers'));
+  // a failed campaign costs money and can be retried straight away with better odds
+  const cash = s.cash, f = SC.runCampaign(s, 'flyers', () => 0.99);
+  assert.ok(!f.success && s.cash < cash && SC.campaignInfo(s, 'flyers').ready);
+  assert.ok(SC.runCampaign(s, 'flyers', () => 0.1).success); SC.checkAchievements(s);
+  assert.ok(s.achievements.includes('failup'));
+  // campaigns cost more as the company grows
+  const small = SC.campaignCost(s, 'samples'); s.owned.robot = 1e5; assert.ok(SC.campaignCost(s, 'samples') > small);
+});
+
+test('fixing problems yourself takes more taps for bigger helpers and gets harder each time', () => {
+  const s = SC.newState();
+  s.owned.sibling = 1; s.owned.unicorn = 1;
+  s.problem = { id: 'sibling', normal: 1, bleed: 1, lost: 0 };
+  const first = SC.fixTaps(s);
+  assert.ok(first >= 25, `well above the old 12 taps (got ${first})`);
+  s.problem.id = 'unicorn';
+  assert.ok(SC.fixTaps(s) > first, 'top-tier helpers need more taps');
+  s.problem.id = 'sibling'; s.problemsFixed = 10;
+  assert.ok(SC.fixTaps(s) > first, 'harder after fixing a few');
+  s.problem.id = 'unicorn'; s.problemsFixed = 999;
+  assert.ok(SC.fixTaps(s) <= 120, 'capped so it stays doable on a phone');
+});
+
+test('the goal tracker always points at the next step and the three ways to win', () => {
+  const s = SC.newState();
+  let g = SC.nextGoal(s);
+  assert.equal(g.label, 'The Garage'); assert.equal(g.pct, 0);
+  s.earned = 500; assert.equal(SC.nextGoal(s).pct, 0.5);
+  s.earned = 2e7; g = SC.nextGoal(s); assert.equal(g.label, 'Buyers notice you');
+  assert.ok(SC.winPaths(s).every((w) => !w.ready), 'nothing to claim yet');
+  s.earned = 2e9; s.profitStreak = 3;
+  g = SC.nextGoal(s); assert.ok(g.done);
+  const w = Object.fromEntries(SC.winPaths(s).map((x) => [x.id, x]));
+  assert.ok(w.ipo.ready, 'IPO ready at $1B');
+  assert.ok(!w.profitable.ready && w.profitable.pct > 0.5 && w.profitable.pct < 1, 'empire needs the 10-day streak');
+  s.profitStreak = SC.PROFIT_DAYS; assert.ok(SC.winPaths(s).find((x) => x.id === 'profitable').ready);
+  // the roadmap matches the real thresholds the game uses
+  assert.equal(SC.ROADMAP.find((r) => r.at === SC.ACQ_AT).label, 'Buyers notice you');
+  assert.equal(SC.FEATURES.find((f) => f.id === 'ipo').when({ earned: SC.IPO_AT }), true);
+});
+
+test('firing a helper costs severance, refunds nothing, and ends their problem', () => {
+  const s = SC.newState();
+  assert.equal(SC.fire(s, 'granny', 0), null, 'nobody to fire');
+  s.owned.granny = 3; s.cash = 0;
+  const sev = SC.severance(s, 'granny');
+  assert.ok(sev > 0 && sev < SC.cost('granny', 2, 1), 'severance is a slice of the price');
+  assert.equal(SC.fire(s, 'granny', 0), null, 'cannot afford severance');
+  s.cash = 1000; s.owned.robot = 2;
+  s.problem = { id: 'granny', at: 0, bleed: 5, normal: 10, lost: 0 };
+  const cpsBefore = SC.baseCps(s);
+  const r = SC.fire(s, 'granny', 100);
+  assert.ok(r && r.cancelled && !s.problem, 'problem leaves with them');
+  assert.equal(s.owned.granny, 2);
+  assert.equal(s.cash, 1000 - sev, 'paid severance, got nothing back');
+  assert.ok(SC.baseCps(s) > cpsBefore, 'the rest of the grandmas get back to work');
+  assert.ok(SC.cps(s, 110) < SC.baseCps(s), 'awkward office for a bit');
+  assert.ok(Math.abs(SC.cps(s, 200) - SC.baseCps(s)) < 1e-9, 'then it passes');
+  // firing someone else doesn't touch another helper's problem
+  s.problem = { id: 'robot', at: 0, bleed: 1, normal: 1, lost: 0 };
+  assert.ok(!SC.fire(s, 'granny', 300).cancelled && s.problem);
+  SC.checkAchievements(s); assert.ok(s.achievements.includes('fired'));
+});
+
+test('firing several at once adds up each severance and can empty the team', () => {
+  const s = SC.newState(); s.owned.intern = 6; s.cash = 1e9;
+  const one = SC.severanceFor(s, 'intern', 1), three = SC.severanceFor(s, 'intern', 3), all = SC.severanceFor(s, 'intern', 6);
+  assert.equal(one, SC.severance(s, 'intern'));
+  assert.ok(three > one * 2 && three < one * 3, 'later ones are cheaper (smaller team, lower price)');
+  assert.equal(SC.severanceFor(s, 'intern', 99), all, 'cannot fire more than you have');
+  const r = SC.fire(s, 'intern', 0, 3);
+  assert.equal(r.count, 3); assert.equal(s.owned.intern, 3); assert.equal(s.fired, 3);
+  assert.equal(SC.fire(s, 'intern', 0, 50).count, 3, 'clamped to everyone left');
+  assert.equal(s.owned.intern, 0);
+  assert.equal(s.buffs.filter((b) => b.label === 'Awkward office').length, 2, 'one awkward spell per decision, not per person');
+});
+
+test('the shop shows each hire per day, matching what the bills charge', () => {
+  const s = SC.newState(); s.unlocked.bills = true; s.owned.dog = 3; s.owned.granny = 7; s.upgrades.push('dog1');
+  const team = ['dog', 'granny'].reduce((t, id) => t + s.owned[id] * SC.hireEcon(s, id).upkeepDay, 0);
+  assert.ok(Math.abs(team - SC.costs(s).team) < 1e-6, 'upkeep shown = team cost on the bill');
+  const tax = ['dog', 'granny'].reduce((t, id) => t + s.owned[id] * SC.hireEcon(s, id).taxDay, 0);
+  assert.ok(Math.abs(tax - SC.costs(s).tax) < 1e-6, 'tax shown = tax on the bill');
+  for (const h of SC.HIRES) { const e = SC.hireEcon(s, h.id); assert.ok(e.profitDay > 0, `${h.id} should always be a profitable hire`); }
+  const e = SC.hireEcon(s, 'dog');
+  assert.equal(e.perDay, e.perSec * SC.DAY);
+});

@@ -1,0 +1,35 @@
+<!DOCTYPE html><!-- The link-preview card (og.jpg). Rendered by scripts/og/shot.cjs, which fills in __FONTS__ and __ROOT__. --><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fredoka;font-weight:600;src:url(__FONTS__/fredoka/files/fredoka-latin-600-normal.woff2)}
+@font-face{font-family:Fredoka;font-weight:700;src:url(__FONTS__/fredoka/files/fredoka-latin-700-normal.woff2)}
+@font-face{font-family:Nunito;font-weight:800;src:url(__FONTS__/nunito/files/nunito-latin-800-normal.woff2)}
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;overflow:hidden;background:#7fd6ff;font-family:Nunito,sans-serif;color:#161616;position:relative}
+.ground{position:absolute;left:-20px;right:-20px;bottom:-30px;height:190px;background:#ffe08a;border-top:6px solid #161616;border-radius:50% 50% 0 0/26px 26px 0 0}
+.cloud{position:absolute;background:#fff;border:5px solid #161616;border-radius:60px;height:54px}
+.bulby{position:absolute;left:58px;top:58px;width:330px;filter:drop-shadow(0 0 40px rgba(255,230,90,.95))}
+.title{position:absolute;left:420px;top:74px;font:700 112px/0.95 Fredoka,sans-serif;letter-spacing:-1px;color:#fff;-webkit-text-stroke:7px #161616;paint-order:stroke fill;text-shadow:0 8px 0 #161616}
+.title span{color:#ffd23f}
+.tag{position:absolute;left:426px;top:306px;width:720px;font:800 33px/1.25 Nunito,sans-serif}
+.tag b{color:#ff4f9a}
+.pill{position:absolute;right:46px;top:34px;background:#ff4f9a;color:#fff;border:5px solid #161616;border-radius:99px;padding:6px 24px;font:700 32px Fredoka,sans-serif;box-shadow:0 6px 0 #161616}
+.crew{position:absolute;left:34px;right:44px;bottom:6px;display:flex;align-items:flex-end;justify-content:space-between}
+.crew div{width:118px}.crew .dog{width:168px}
+.crew svg{width:100%;height:auto;display:block}
+.money{position:absolute;z-index:2;left:426px;top:398px;font:700 30px Fredoka,sans-serif;background:#fff;border:5px solid #161616;border-radius:18px;padding:4px 18px;box-shadow:0 5px 0 #161616;transform:rotate(-2deg)}
+.money b{color:#1f9e55}
+</style></head><body>
+<div class="cloud" style="left:440px;top:24px;width:150px"></div><div class="cloud" style="left:960px;top:132px;width:120px;height:44px"></div>
+<div class="pill">howtostartup.party</div>
+<div class="bulby" id="bulby"></div>
+<div class="title">How to<br><span>Startup</span></div>
+<div class="tag">Tap your idea. Hire grandmas and a celebrity dog. Borrow from Mom. <b>Go public!</b></div>
+<div class="money">$0 → <b>$1 billion</b> (fake money, real lessons)</div>
+<div class="ground"></div>
+<div class="crew" id="crew"></div>
+<script src="__ROOT__/js/clicker-core.js"></script>
+<script src="__ROOT__/js/clicker-art.js"></script>
+<script>
+document.getElementById('bulby').innerHTML = ART.bulby();
+document.getElementById('crew').innerHTML = ['sibling','robot','granny','llama','dog','intern','cat','unicorn'].map(k => '<div class="'+k+'">'+ART.sprite[k]()+'</div>').join('');
+</script></body></html>

@@ -1,0 +1,13 @@
+{
+  "name": "how-to-startup",
+  "version": "1.0.0",
+  "description": "Gamified startup simulator with a mock bank (PlayBank), AI agents, realistic hurdles and an AI co-founder.",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test classic/tests/*.test.js && node --test tests/*.test.js",
+    "build": "node scripts/build-site.mjs",
+    "deploy": "npx wrangler deploy"
+  },
+  "license": "MIT"
+}

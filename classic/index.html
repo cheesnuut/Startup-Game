@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Founder Mode: build any startup in a realistic mock world</title>
+  <meta name="description" content="A gamified startup simulator: validate an idea, incorporate, bank with a mock bank, build with AI agents, launch, fundraise, and survive realistic hurdles.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <noscript><p style="padding:20px">Founder Mode needs JavaScript to run.</p></noscript>
+  <div id="app">
+    <header class="topbar" id="topbar"></header>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav>
+    <div class="layout">
+      <main id="main"></main>
+      <aside id="advisor" class="advisor" aria-label="AI co-founder"></aside>
+    </div>
+    <footer class="endbar" id="endbar"></footer>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="phone" class="phone-notif" hidden role="status" aria-live="polite"></div>
+  <div id="tooltip" class="tooltip" hidden></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/bank.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/advisor.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/ui.js"></script>
+  <script>SG.UI.start();</script>
+</body>
+</html>

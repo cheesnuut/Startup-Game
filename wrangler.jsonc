@@ -1,0 +1,16 @@
+// Cloudflare deploy config for "How to Startup".
+// `npm run build` copies just the game into dist/, which Cloudflare serves as the website at howtostartup.party.
+// worker/index.js handles /api/hall (the Hall of Fame); scores are stored in a Durable Object's built-in SQLite.
+{
+  "name": "how-to-startup",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-06-01",
+  "build": { "command": "node scripts/build-site.mjs" },
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "HALL", "class_name": "HallOfFame" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HallOfFame"] }],
+  "routes": [
+    { "pattern": "howtostartup.party", "custom_domain": true },
+    { "pattern": "www.howtostartup.party", "custom_domain": true }
+  ]
+}
