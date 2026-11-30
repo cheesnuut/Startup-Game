@@ -909,7 +909,7 @@
   SC.nextOffice = (s) => SC.OFFICES[SC.office(s) + 1] || null;
   SC.runForOffice = function (s, rng) {
     const p = SC.polState(s), o = SC.nextOffice(s), t = s.gameTime || 0;
-    if (!o || s.earned < o.need || s.cash < o.cost || t < p.nextRun) return null;
+    if (!o || s.earned < o.need || s.cash < o.cost || t < p.nextRun || SC.polCooling(s)) return null;
     s.cash -= o.cost; p.entered = true; p.elections++;
     SC.log(s, `Election campaign: ${o.name}`, -o.cost);
     const chance = SC.electionChance(s);
@@ -933,7 +933,7 @@
   SC.polAct = function (s, id, now, rng) {
     rng = rng || Math.random;
     const info = SC.polActionInfo(s, id), p = SC.polState(s), t = s.gameTime || 0;
-    if (!info.a || !info.ready || !info.allowed || s.cash < info.cost) return null;
+    if (!info.a || !info.ready || !info.allowed || s.cash < info.cost || SC.polCooling(s)) return null;
     s.cash -= info.cost; p.entered = true; p.cds[id] = t + info.a[4] * SC.DAY;
     if (info.cost) SC.log(s, info.a[1], -info.cost);
     const r = rng();
@@ -952,6 +952,35 @@
         return { good: true, text: `You won ${SC.fmt(cash)} of government work. Building a bridge to nowhere, but a very nice one.` }; }
     }
     return null;
+  };
+  // Stepping down: perks go, approval stops counting, and for a while the internet can't decide if it loves or hates you.
+  SC.REJOIN_DAYS = 10;
+  SC.MIXED_DAYS = 10;
+  SC.polCooling = (s) => !!(s.pol && (s.gameTime || 0) < (s.pol.rejoinAt || 0));
+  SC.leavePolitics = function (s) {
+    const p = s.pol; if (!p || !p.entered) return null;
+    const was = SC.OFFICES[p.office];
+    p.office = 0; p.entered = false; p.approval = 50; p.taxFreeUntil = 0;
+    p.rejoinAt = (s.gameTime || 0) + SC.REJOIN_DAYS * SC.DAY; p.mixedUntil = (s.dayIndex || 0) + SC.MIXED_DAYS;
+    p.resigned = (p.resigned || 0) + 1;
+    SC.log(s, `Stepped down from politics${was && was.id !== 'citizen' ? ` (was ${was.name})` : ''}`, 0);
+    return { was };
+  };
+  /** Love it or hate it: the headlines after you leave politics. */
+  SC.mixedHeadlines = (s) => {
+    const N = s.name.toUpperCase();
+    return [
+      `"${N}'S FOUNDER IS A HERO WHO GAVE UP POWER," says fan with 40 tattoos of Bulby.`,
+      'Critics say founder "ruined politics AND startups". Founder replies: "thank you".',
+      'Poll: 52% want the founder back in office. 48% want the founder sent to Mars. Permanently.',
+      'Protesters outside HQ hold signs saying "BRING BACK THE SNACKS". Counter-protesters bring snacks.',
+      'Founder named "Most Loved" AND "Most Hated" by the same magazine. Same issue. Same page.',
+      'Fans line the streets to welcome the founder home. Grandma brings cookies for everyone, including the protesters.',
+      'Former voters launch a boycott app. It was built by your own Clone. Awkward.',
+      'Farewell speech: half the room cried, half the room booed. The Sales Llama did both.',
+      'Op-ed: "I used to love this lightbulb. Now I just see a lightbulb."',
+      '"Best ex-politician ever," says Office Dragon, quietly eating the campaign posters.',
+    ];
   };
   /** Once a day: people get bored of politicians, and very unpopular ones get voted out. */
   SC.polDay = function (s) {
@@ -1014,6 +1043,7 @@
     ['comeback', 'The Comeback Kid', 'Get your job back as CEO.', (s) => (s.comebacks || 0) >= 1],
     ['elected', 'Vote for Me!', 'Win an election.', (s) => ((s.pol || {}).wins || 0) >= 1],
     ['president', 'Hail to the Founder', 'Become President.', (s) => SC.office(s) >= 4],
+    ['steppeddown', 'Loved and Hated', 'Step down from politics.', (s) => ((s.pol || {}).resigned || 0) >= 1],
     ['zoo', 'This Is a Zoo Now', 'Own a llama AND a cat.', (s) => s.owned.llama > 0 && s.owned.cat > 0],
     ['mom', 'Bank of Mom & Dad', 'Borrow money from your parents.', (s) => s.mom.borrowed],
     ['goodkid', 'Good Kid', 'Pay your parents back. They\'re telling everyone.', (s) => s.mom.repaid],
@@ -1071,6 +1101,7 @@
     if (s.owned.clone) n.push('Founder and clone argue for 6 hours. Both win.');
     if (s.owned.timetravel) n.push('Time-Travel Consultant warns: "do NOT invest in self-driving horses".');
     if (s.owned.dragon) n.push('Office Dragon named "Hottest Employee of the Year". HR asks everyone to stop.');
+    if (s.pol && s.pol.mixedUntil > (s.dayIndex || 0)) n.push(...SC.mixedHeadlines(s), ...SC.mixedHeadlines(s));
     if (SC.office(s) >= 1) n.push(`${SC.OFFICES[SC.office(s)].name.toUpperCase()} ${s.name.toUpperCase()} PROMISES "MORE SNACKS FOR EVERYONE". Economists confused.`);
     if (SC.office(s) >= 4) n.push('President spotted tapping a lightbulb during state dinner. "It\'s for work," says aide.');
     if (s.pol && s.pol.entered && s.pol.approval < 30) n.push('Approval ratings for founder-politician now lower than for "moist socks".');

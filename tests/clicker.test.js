@@ -388,3 +388,22 @@ test('politics: elections depend on approval, offices give perks, unpopular poli
   const lob = SC.polAct(s, 'lobby', 0, () => 0.9); assert.ok(lob.good && SC.taxRate(s) === 0, 'loophole: no tax for a while');
   const before = SC.campaignCost(s, 'popup'); s.pol.office = 1; assert.ok(SC.campaignCost(s, 'popup') > before, 'mayor perk lost below mayor');
 });
+
+test('leaving politics drops the perks, blocks a quick return and brings love-or-hate headlines', () => {
+  const s = SC.newState(); s.unlocked.bills = true; s.owned.granny = 20; s.earned = 2e11; s.cash = 1e12; s.stage = 3;
+  assert.equal(SC.leavePolitics(s), null, 'not in politics yet');
+  const p = SC.polState(s); p.entered = true; p.office = 3;
+  const taxIn = SC.taxRate(s), rentIn = SC.costs(s).rent;
+  const r = SC.leavePolitics(s);
+  assert.equal(r.was.name, 'Governor'); assert.equal(SC.office(s), 0);
+  assert.ok(SC.taxRate(s) > taxIn && SC.costs(s).rent > rentIn, 'perks gone');
+  assert.equal(SC.approvalOdds(s), 0, 'approval stops counting');
+  assert.equal(SC.runForOffice(s, () => 0), null, 'cannot come straight back');
+  assert.equal(SC.polAct(s, 'babies', 0, () => 0), null);
+  const n = SC.news(s); const mixed = SC.mixedHeadlines(s);
+  assert.ok(mixed.every((h) => n.includes(h)), 'the ticker is full of mixed headlines');
+  s.gameTime = (SC.REJOIN_DAYS + 1) * SC.DAY; s.dayIndex = SC.MIXED_DAYS + 1;
+  assert.ok(SC.runForOffice(s, () => 0), 'back after the break');
+  assert.ok(!SC.news(s).includes(mixed[0]), 'the fuss dies down');
+  SC.checkAchievements(s); assert.ok(s.achievements.includes('steppeddown'));
+});
