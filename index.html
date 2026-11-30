@@ -92,6 +92,13 @@ button.place svg{width:18px;height:18px}
 .ipocard{display:flex;gap:12px;align-items:center;background:#fff6cc}.ipocard h3{margin:0 0 4px}.ipocard h3 svg{width:1.1em;height:1.1em;vertical-align:-3px}
 .adbar{display:flex;align-items:center;justify-content:center;gap:6px;height:54px;padding:2px 0;border-bottom:3px solid var(--ink);background:#fff8e1;overflow:hidden}
 .adbar[hidden]{display:none}
+.adrail{display:none}
+body.with-rails{display:flex}
+body.with-rails #app{flex:1;min-width:0}
+body.with-rails .adrail:not([hidden]){display:flex;flex:none;width:184px;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#bfe9ff}
+body.with-rails #adLeft{border-right:3px solid var(--ink)}body.with-rails #adRight{border-left:3px solid var(--ink)}
+.adrail .adslot{width:160px;height:600px;max-width:none}
+@media (max-width:1199px){body.with-rails .adrail:not([hidden]){display:none}}
 .adlabel{font:600 10px Nunito,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 .adslot{width:320px;height:50px;max-width:calc(100% - 40px);overflow:hidden}
 .menu .menulist{display:grid;gap:8px;margin:6px 0 12px}
@@ -343,6 +350,7 @@ button.row.firing.trouble:not(:disabled){background:#ffe3e3;border-color:#ff4f6d
 </style>
 </head>
 <body>
+<aside class="adrail" id="adLeft" hidden aria-label="Advertisement"><span class="adlabel">Ad</span><div class="adslot"></div></aside>
 <div id="app">
   <header class="top">
     <button class="iconbtn" id="menuBtn" aria-label="Menu" aria-haspopup="dialog"></button>
@@ -370,6 +378,7 @@ button.row.firing.trouble:not(:disabled){background:#ffe3e3;border-color:#ff4f6d
     </section>
   </div>
 </div>
+<aside class="adrail" id="adRight" hidden aria-label="Advertisement"><span class="adlabel">Ad</span><div class="adslot"></div></aside>
 <div id="toasts" aria-live="polite"></div>
 <script src="js/ads-config.js"></script>
 <script src="js/clicker-core.js"></script>
