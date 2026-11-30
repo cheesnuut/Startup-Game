@@ -125,7 +125,23 @@ h1,h2,h3,.num{font-family:Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing
 @keyframes float{to{transform:translateY(-80px);opacity:0}}
 .coin{position:absolute;width:16px;height:16px;border-radius:50%;background:var(--sun);border:2px solid var(--ink);pointer-events:none;animation:coin .8s ease-out forwards;z-index:4}
 @keyframes coin{to{transform:translate(var(--dx),var(--dy)) rotate(200deg);opacity:0}}
-#buffs{position:absolute;left:12px;top:100px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;z-index:3}
+#buffs{position:absolute;left:12px;top:100px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;z-index:3;max-height:calc(100% - 96px);max-width:min(62%,300px)}
+.buffs-head{display:flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:3px 10px;font:600 13px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer;max-width:100%}
+.buffs-head svg{width:16px;height:16px;flex:none}.buffs-head span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.buffs-head b{margin-left:2px}
+.buffs-list{display:flex;flex-direction:column;gap:6px;align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:2px 6px 6px 0;-webkit-overflow-scrolling:touch}
+#buffs.closed .buffs-list{display:none}
+.buff.hypebuff{background:var(--sun);font-weight:700}
+.hype{position:absolute;z-index:3;right:12px;top:50%;transform:translateY(-40%);width:26px;height:min(40%,190px);border:3px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden;box-shadow:0 3px 0 var(--ink);pointer-events:none}
+.hype i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ff4f9a,#ffd23f);transition:height .15s}
+.hype span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);font:700 11px Fredoka,sans-serif;letter-spacing:1px;color:var(--ink);white-space:nowrap}
+.hype.train{border-color:#ff4f9a;animation:pulse0 .5s ease-in-out infinite}.hype.train i{background:repeating-linear-gradient(45deg,#ffd23f 0 8px,#ff4f9a 8px 16px)}
+.hype.cool{opacity:.6}
+#scene.sky-sunset svg{filter:sepia(.35) saturate(1.5) hue-rotate(-18deg)}
+#scene.sky-night svg{filter:brightness(.7) saturate(.85)}
+#scene.sky-night::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(16,20,90,.55),rgba(30,20,80,.3));mix-blend-mode:multiply}
+#scene.sky-sunset::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(255,120,80,.25),rgba(255,200,120,.1))}
+.looks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}.looks .chip svg{width:16px;height:16px;vertical-align:-3px}
+.looktitle{margin:14px 0 4px}
 .buff{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:3px 10px;font-size:13px;box-shadow:0 3px 0 var(--ink)}
 .buff.bad{background:#ffd6d6}
 #golden{position:absolute;width:76px;height:76px;border:0;background:none;padding:0;animation:goldfloat 2s ease-in-out infinite;filter:drop-shadow(0 0 14px #fff36b);z-index:6}
@@ -268,7 +284,7 @@ button.row.firing.trouble:not(:disabled){background:#ffe3e3;border-color:#ff4f6d
   .world.open .tap-hint{display:none}
   .place{font-size:12px;top:8px;left:8px}
   .goal-btn{font-size:12px;top:44px;left:8px}
-  #buffs{top:84px;left:8px}
+  #buffs{top:84px;left:8px;max-height:calc(100% - 90px)}
   .idea-tag{right:8px}
   #toasts{top:calc(96px + env(safe-area-inset-top))}
   .toast{font-size:13px;padding:6px 12px}
@@ -292,6 +308,7 @@ button.row.firing.trouble:not(:disabled){background:#ffe3e3;border-color:#ff4f6d
       <div class="place idea-tag" id="ideaTag">Lightbulb</div>
       <button class="goal-btn" id="goalBtn" data-act="goal" aria-label="Your goal: see how to win"></button>
       <div id="buffs" aria-live="polite"></div>
+      <div class="hype" id="hype" hidden aria-label="Hype meter"><i></i><span>HYPE</span></div>
       <button id="bulby" aria-label="Tap your big idea to earn money"></button>
       <div class="tap-hint" id="tapHint">Tap to work on your idea</div>
     </section>

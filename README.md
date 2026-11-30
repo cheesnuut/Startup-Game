@@ -1,6 +1,6 @@
 # How to Startup
 
-**A cute, silly idle game about building a startup.** Tap your big idea (Bulby the lightbulb) to earn money, start with family and an AI assistant, then hire increasingly ridiculous staff (grandma coders, interns, sales llamas, influencer cats, Paddington the celebrity cavapoo), and grow from your bedroom to a garage, a tower and the moon.
+**A cute, silly idle game about building a startup.** Tap your big idea (Bulby the lightbulb) to earn money, start with family and an AI assistant, then hire increasingly ridiculous staff (grandma coders, interns, sales llamas, influencer cats, Paddington the celebrity cavapoo, alien interns, an office dragon), and grow from your bedroom to a garage, a tower, the moon, Mars and a whole galaxy.
 
 - **Areas unlock one at a time**, each with a short tutorial: Hire → Boosts → Piggy Bank → viral unicorns → hurdles → Investors → Trophies → IPO
 - **Bank of Mom & Dad**: one loan, once ever. Pay it back for Mom's thank-you cookies (+10% forever). Until you do, Mom texts. A lot.
@@ -9,6 +9,12 @@
 - **Staff problems**: a helper breaks down, stops working and drains money every second until you pay to fix it or fix it yourself with a tap mini-game
 - **Firing**: a Fire toggle in the Hire tab lets you let helpers go (one, a few or all of them with a slider). No refund, you pay severance and the office is awkward for 30s, but their upkeep stops, and firing the one with a problem ends it
 - **Days & bills**: 1 day = 1 minute of play. From the garage on you pay rent, team costs and 10% tax. Bills arrive every 5 days with 10 days to pay; late bills gain 3% interest per day, and 15 days late means bankruptcy
+- **Keep going past $1B**: after Skyscraper HQ come the Moon Base, Mars Colony and Galactic HQ (with texts from a jealous billionaire neighbour), four late-game hires (Alien Intern, Clone of You, Time-Travel Consultant, Office Dragon) and spicy late-game hurdles like hostile takeovers and market crashes
+- **Bulby grows into a corporation**: after the AI plans, Bulby becomes Bulby Inc. HQ, Bulby Megacorp and finally Planet Bulby, and every tap earns a slice of your per-second money
+- **Hype meter**: every tap builds hype; fill it and the Hype Train arrives (everyone ×3 for 12 seconds), so tapping matters at any size
+- **20+ real-life moves**: one-time milestones (patents, a real CFO who trims team costs, an office abroad, your own AI model, buying your rival...) and repeatable campaigns (hackathons, Product Hunt, pop-up shops, influencers, world tours, a live rocket launch)
+- **Office look**: pick any office you've reached and a day, sunset or night sky in Settings
+- **Collapsible boosts list**: active boosts fold into one chip and scroll when there are lots
 - **A clear goal**: the flag button in the play area shows your next step and opens a "How to win" screen with your progress on every ending
 - **Cash out early**: from the Co-working Space on, sell to a small buyer for half your share's value. A smaller win, but you can stop whenever you like
 - **Hall of Fame**: after any win, add your name to a shared leaderboard everyone can see, ranked by how much money you walked away with (served by `worker/index.js`; scores live in a Cloudflare Durable Object)

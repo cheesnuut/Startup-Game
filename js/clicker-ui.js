@@ -9,7 +9,7 @@
   const KEY = 'startup-clicker-v1';
   const rnd = (a, b) => a + Math.random() * (b - a);
   const TABS = [['shop', 'person', 'Hire'], ['boosts', 'bolt', 'Boosts'], ['bills', 'bill', 'Bills'], ['bank', 'piggy', 'Piggy Bank'], ['invest', 'shark', 'Investors'], ['trophies', 'trophy', 'Trophies']];
-  const PLACE_ICON = ['bed', 'car', 'plant', 'office', 'city', 'moon'];
+  const PLACE_ICON = ['bed', 'car', 'plant', 'office', 'city', 'moon', 'mars', 'galaxy'];
 
   let S = null, tab = 'shop', last = 0, acc = { fast: 0, sec: 0, save: 0, news: 0 }, paneSig = '', crewSig = '', stageShown = -1, newsI = 0;
   let shownIdea = -1, ideaTagHtml = '', ownerHtml = '', goalHtml = '';
@@ -91,6 +91,7 @@
     hurdles: [{ t: '#stage', h: 'Uh oh, real life :eek:', p: 'From now on, bumps in the road will pop up: scams, giant bills, grandmas napping on keyboards. Pick what to do. Each one comes with a real-life tip.' }],
     invest: [{ t: '[data-tab="invest"]', tab: 'invest', h: 'Investors smell money :shark:', p: 'Investors give you a pile of cash right now. In return they own a slice of your company. Own less, and your prize is smaller when you go public.' }],
     trophies: [{ t: '[data-tab="trophies"]', tab: 'trophies', h: 'Trophies! :trophy:', p: 'You win trophies for silly milestones. Can you collect them all?' }],
+    hype: [{ t: '#hype', h: 'The Hype meter :bolt:', p: 'Every tap on me builds hype. Fill the meter and the Hype Train arrives: everyone earns ×3 for 12 seconds! Stop tapping and the hype fades, so tap in bursts.' }],
     ipo: [{ t: '#ipoBtn', h: 'You\'re a UNICORN! :unicorn:', p: 'Your company earned a billion. Going public (an IPO) cashes out your slice and starts a fresh company with Fame stars that make everything earn more forever.' }],
   };
   let tutQ = [], tut = null;
@@ -137,12 +138,26 @@
   window.addEventListener('resize', () => { if (tut) drawTut(); });
 
   // ---------------------------------------------------------------- stage (office scene + crew)
+  // The billionaire next door has opinions about your space real estate.
+  const ELON = {
+    moon: 'Hey neighbour, welcome to the moon. I\'m basically your landlord now. Rent is payable in Dogecoin, and I\'m renaming it "X".',
+    mars: 'How did you get to Mars before me?? I\'m not mad. I\'m just going to post about it 40 times tonight.',
+    galaxy: 'Fine. You win. I\'m going to go buy a different galaxy. A better one. You\'ve never heard of it.',
+  };
+  let sceneShown = '', skyShown = '';
   function renderStage(force) {
     const i = SC.stageIdx(S);
-    if (i !== stageShown || force) {
-      $('scene').innerHTML = ART.scene[SC.STAGES[i].id]();
+    S.maxStage = Math.max(S.maxStage || 0, i);
+    const look = S.look || { scene: 'auto', sky: 'day' }, sceneId = look.scene !== 'auto' && ART.scene[look.scene] ? look.scene : SC.STAGES[i].id;
+    if (i !== stageShown || force || sceneId !== sceneShown || look.sky !== skyShown) {
+      $('scene').innerHTML = ART.scene[sceneId]();
+      $('scene').className = `sky-${look.sky || 'day'}`;
+      sceneShown = sceneId; skyShown = look.sky;
       $('place').innerHTML = `${ic(PLACE_ICON[i])} ${esc(SC.STAGES[i].name)}`;
-      if (stageShown >= 0 && i > stageShown && !force) { confetti(60); AUD.play('fanfare'); toast(`:party: You moved to ${SC.STAGES[i].name}!`); }
+      if (stageShown >= 0 && i > stageShown && !force) {
+        confetti(60); AUD.play('fanfare'); toast(`:party: You moved to ${SC.STAGES[i].name}!`);
+        if (ELON[SC.STAGES[i].id]) setTimeout(() => phone(ART.sprite.rocket(), 'Elon', ELON[SC.STAGES[i].id]), 2500);
+      }
       stageShown = i;
     }
     const sig = SC.HIRES.map((h) => S.owned[h.id] || 0).join(',') + (S.problem ? '!' + S.problem.id : '');
@@ -167,8 +182,9 @@
     if (announce && prev >= 0 && lvl > prev) {
       const f = SC.IDEA_FORMS[lvl];
       confetti(70); AUD.play('evolve');
-      openModal(`<div class="art">${ART.idea[lvl]()}</div><h2>Bulby upgraded to a ${f.name}!</h2><p>${esc(f.blurb)}</p>
-        <p class="tip">${ic('bulb')} Real life tip: AI tools don't replace your idea. They help you work on it faster. Each tap now earns <b>${fmt(SC.clickValue(S, now()))}</b>.</p>
+      const corp = lvl >= 5;
+      openModal(`<div class="art">${ART.idea[lvl]()}</div><h2>${corp ? `Bulby is now ${f.name}!` : `Bulby upgraded to a ${f.name}!`}</h2><p>${esc(f.blurb)}</p>
+        <p class="tip">${ic('bulb')} Real life tip: ${corp ? 'as a company grows, the founder\'s job changes from doing all the work to building the team and systems that do it.' : 'AI tools don\'t replace your idea. They help you work on it faster.'} Each tap now earns <b>${fmt(SC.clickValue(S, now()))}</b>.</p>
         <div class="btns"><button class="btn" data-act="close">Back to work</button></div>`);
     }
   }
@@ -352,13 +368,15 @@
     }
     const own = `Day ${SC.day(S)} · You own ${Math.round(S.ownership)}%${S.stars ? ` · ${ic('star')} ${S.stars}` : ''}`;
     if (own !== ownerHtml) { ownerHtml = own; $('owner').innerHTML = own; }
-    const lvl = SC.ideaLevel(S), tag = `${ic(lvl ? 'laptop' : 'bulb')} ${SC.IDEA_FORMS[lvl].name} · ${fmt(SC.clickValue(S, t))} per tap`;
+    const lvl = SC.ideaLevel(S), tag = `${ic(lvl >= 5 ? 'office' : lvl ? 'laptop' : 'bulb')} ${SC.IDEA_FORMS[lvl].name} · ${fmt(SC.clickValue(S, t))} per tap`;
     if (tag !== ideaTagHtml) { ideaTagHtml = tag; $('ideaTag').innerHTML = tag; }
     const g = SC.nextGoal(S), ready = SC.winPaths(S).some((w) => w.ready);
-    const goal = `${ic(ready ? 'trophy' : 'flag')}<span>${ready ? 'You can win now!' : `Goal: ${esc(g.label)}`}</span>${g.done ? '' : `<b>${g.pct >= 0.995 ? 99 : Math.floor(g.pct * 100)}%</b>`}<i style="width:${Math.round(g.pct * 100)}%"></i>`;
+    const label = ready && g.done ? 'You can win now!' : ready ? `Win anytime · Next: ${esc(g.label)}` : `Goal: ${esc(g.label)}`;
+    const goal = `${ic(ready ? 'trophy' : 'flag')}<span>${label}</span>${g.done ? '' : `<b>${g.pct >= 0.995 ? 99 : Math.floor(g.pct * 100)}%</b>`}<i style="width:${Math.round(g.pct * 100)}%"></i>`;
     if (goal !== goalHtml) { goalHtml = goal; $('goalBtn').innerHTML = goal; $('goalBtn').classList.toggle('ready', ready); }
     const camp = Object.keys(SC.CAMPAIGNS).map((k) => [k, SC.campaignInfo(S, k)]).filter(([, i]) => i.active)
       .map(([k, i]) => `<div class="buff camp">${esc(SC.move(k)[1].split(' ').slice(0, 2).join(' '))} ×${SC.CAMPAIGNS[k][1]} · ${Math.ceil(i.activeLeft * SC.DAY)}s</div>`).join('');
+    renderHype(t);
     const storm = S.buffs.find((b) => b.click > 1 && b.until > t);
     $('stage').classList.toggle('storm', !!storm);
     let stTag = $('stormTag');
@@ -371,15 +389,44 @@
       if (stormGain > 0) toast(`:bolt: Tap storm over! It earned you an extra ${fmt(stormGain)}.`);
       stormGain = 0;
     }
-    $('buffs').innerHTML = camp + S.buffs.filter((b) => b.until > t).map((b) => `<div class="buff ${(b.cps || b.click || 1) < 1 ? 'bad' : ''}">${esc(b.label)} ${Math.ceil(b.until - t)}s</div>`).join('');
+    const items = camp + S.buffs.filter((b) => b.until > t).map((b) => `<div class="buff ${(b.cps || b.click || 1) < 1 ? 'bad' : ''}${b.hype ? ' hypebuff' : ''}">${esc(b.label)} ${Math.ceil(b.until - t)}s</div>`).join('');
+    renderBuffs(items, t);
     const ipo = $('ipoBtn');
     if (S.unlocked.ipo && S.earned >= 1e9 && !ipo) { const b = document.createElement('button'); b.id = 'ipoBtn'; b.className = 'btn sun'; b.dataset.act = 'ipo'; b.innerHTML = `${ic('bell')} Go public (IPO)!`; $('stage').appendChild(b); }
     if (ipo && S.earned < 1e9) ipo.remove();
   }
 
   // ---------------------------------------------------------------- tapping
+  // ---------------------------------------------------------------- power-ups list (collapsible, scrollable)
+  let buffsOpen = (() => { try { const v = localStorage.getItem('hts-buffs-open'); return v == null ? window.innerWidth >= 760 : v === '1'; } catch (e) { return true; } })();
+  function renderBuffs(items, t) {
+    const box = $('buffs'), n = (items.match(/class="buff/g) || []).length;
+    if (!n) { if (box.innerHTML) box.innerHTML = ''; return; }
+    const allMult = SC.buffMult(S, t, 'cps') * SC.campaignMult(S, 'all'), tapMult = SC.buffMult(S, t, 'click') * SC.campaignMult(S, 'click');
+    const sum = [allMult !== 1 ? `everyone ×${+allMult.toFixed(2)}` : '', tapMult !== 1 ? `taps ×${+tapMult.toFixed(2)}` : ''].filter(Boolean).join(' · ');
+    const head = `${ic('bolt')}<span>${n} boost${n === 1 ? '' : 's'}${sum ? ` · ${sum}` : ''}</span><b>${buffsOpen ? '▾' : '▸'}</b>`;
+    let h = box.querySelector('.buffs-head'), list = box.querySelector('.buffs-list');
+    if (!h) { box.innerHTML = '<button class="buffs-head" data-act="buffsToggle" aria-expanded="true"></button><div class="buffs-list"></div>'; h = box.querySelector('.buffs-head'); list = box.querySelector('.buffs-list'); }
+    if (h.innerHTML !== head) h.innerHTML = head;
+    h.setAttribute('aria-expanded', String(buffsOpen)); box.classList.toggle('closed', !buffsOpen);
+    if (list.innerHTML !== items) { const y = list.scrollTop; list.innerHTML = items; list.scrollTop = y; }
+  }
+
+  // ---------------------------------------------------------------- hype meter
+  function renderHype(t) {
+    const el = $('hype'); if (!el) return;
+    el.hidden = !S.unlocked.hype; if (!S.unlocked.hype) return;
+    const h = SC.hypeState(S), train = t < h.until, cool = !train && t < h.cool;
+    el.classList.toggle('train', train); el.classList.toggle('cool', cool);
+    el.querySelector('i').style.height = `${Math.round((train ? (h.until - t) / SC.HYPE.secs : cool ? 0 : h.v) * 100)}%`;
+    const label = train ? `×${SC.HYPE.mult} ${Math.ceil(h.until - t)}s` : cool ? `${Math.ceil(h.cool - t)}s` : 'HYPE';
+    const lab = el.querySelector('span'); if (lab.textContent !== label) lab.textContent = label;
+  }
   function tap(x, y) {
+    const trains0 = (S.hype || {}).trains || 0;
     const t = now(), v = SC.click(S, t), sm = SC.buffMult(S, t, 'click');
+    if (((S.hype || {}).trains || 0) > trains0) { AUD.play('fanfare'); confetti(60); toast(`:bolt: HYPE TRAIN! Everyone earns ×${SC.HYPE.mult} for ${SC.HYPE.secs} seconds!`); }
+    renderHype(t);
     if (sm > 1) stormGain += v - v / sm;
     $('cash').textContent = fmt(S.cash);
     const st = $('stage').getBoundingClientRect();
@@ -436,6 +483,7 @@
         if (!$('world').classList.contains('open')) tab = f;
         toast(':sparkle: New area unlocked!'); AUD.play('unlock'); renderPanel(true); queueTut(f);
       }
+      if (f === 'hype') { renderHype(now()); queueTut('hype'); }
       if (f === 'golden') nextGolden = now() + rnd(15, 40);
       if (f === 'hurdles') { queueTut('hurdles'); nextHurdle = now() + rnd(40, 80); }
       if (f === 'problems') nextProblem = now() + rnd(20, 40);
@@ -495,7 +543,7 @@
     $('cash').textContent = fmt(S.cash);
     acc.fast += dt; acc.sec += dt; acc.save += dt; acc.news += dt;
     if (acc.fast > 0.25) { acc.fast = 0; liveUpdate(); }
-    if (acc.sec > 1) { acc.sec = 0; checkProgress(); renderStage(); renderPanel(); }
+    if (acc.sec > 1) { acc.sec = 0; checkProgress(); renderIdea(true); renderStage(); renderPanel(); }
     if (acc.save > 5) { acc.save = 0; save(); }
     tickerStep(dt);
     if (acc.news > newsHold && !tickerHeld()) { acc.news = 0; const n = SC.news(S); newsI = (newsI + 1) % n.length; showNews(n[newsI]); }
@@ -577,6 +625,9 @@
       }
       case 'ipo': ipoModal(); break;
       case 'goal': AUD.play('click'); goalModal(); break;
+      case 'buffsToggle': buffsOpen = !buffsOpen; try { localStorage.setItem('hts-buffs-open', buffsOpen ? '1' : '0'); } catch (err) { /* private mode */ } AUD.play('click'); liveUpdate(); break;
+      case 'lookScene': S.look = { ...(S.look || {}), scene: el.dataset.v }; AUD.play('click'); renderStage(true); save(); settings(); break;
+      case 'lookSky': S.look = { ...(S.look || {}), sky: el.dataset.v }; AUD.play('click'); renderStage(true); save(); settings(); break;
       case 'hall': hallModal(); break;
       case 'hofBack': AUD.play('click'); showEnding(S.finished, true); break;
       case 'hofSubmit': hallSubmit(); break;
@@ -704,6 +755,7 @@
     openModal(`<h2>${ic('flag')} How to win</h2><p>Grow from your bedroom into a giant company, then end it your way. Just don't go broke on the way!</p>
       <ol class="road">${road}</ol>
       <h3 class="ways">3 ways to win</h3>${paths}
+      <p class="tip">${ic('sparkle')} <b>Not ready to stop?</b> Keep growing past Skyscraper HQ to the Moon, Mars and a whole galaxy. The bigger your company when you win, the bigger your payout and your Hall of Fame rank.</p>
       <div class="winpath cashout"><h3>${ic('piggy')} Want to stop early?</h3><p>Cash out any time from the Co-working Space (${fmt(SC.CASHOUT_AT)}) on. A small buyer pays half what your share is worth. It counts as a win, just a smaller one.</p>
         ${SC.canCashOut(S) ? `<button class="btn white" data-act="cashOutAsk">Cash out for ${fmt(SC.cashOutValue(S))}</button>` : `<small>${fmt(S.earned)} of ${fmt(SC.CASHOUT_AT)}</small>`}</div>
       <p class="lose">${ic('eek')} <b>How you lose:</b> leave a bill unpaid ${SC.BANKRUPT_AFTER} days past its due date and you go bankrupt.</p>
@@ -869,6 +921,10 @@
         <button class="btn white" data-act="aud-test">Test sound</button>
         <p class="hint" id="audHint" style="margin:0">You should hear a beep, then a kazoo fanfare. Hear nothing? Turn your volume up. On iPhone, flip the silent switch on the side off and try again.</p>
         <label class="vol" for="volRange"><span>Volume</span><input id="volRange" type="range" min="0" max="1" step="0.05" value="${A.vol}"></label></div>
+      <h3 class="looktitle">Office look</h3>
+      <div class="looks">${[['auto', 'Follow my growth', 'sparkle'], ...SC.STAGES.slice(0, (S.maxStage || 0) + 1).map((st, k) => [st.id, st.name, PLACE_ICON[k]])].map(([id, name, icon]) => `<button class="chip" data-act="lookScene" data-v="${id}" aria-pressed="${(S.look || {}).scene === id || (!S.look && id === 'auto')}">${ic(icon)} ${esc(name)}</button>`).join('')}</div>
+      <div class="looks">${[['day', 'Day'], ['sunset', 'Sunset'], ['night', 'Night']].map(([id, name]) => `<button class="chip" data-act="lookSky" data-v="${id}" aria-pressed="${((S.look || {}).sky || 'day') === id}">${name}</button>`).join('')}</div>
+      <p class="hint">Unlock more offices by growing. Your choice stays for every new startup.</p>
       <p>Rename your startup:</p><input id="nameInput" maxlength="28" value="${esc(S.name)}" aria-label="Company name">
       <div class="btns"><button class="btn" data-act="rename">Save name</button><button class="btn white" data-act="close">Back to work</button></div>
       <div class="btns" style="margin-top:12px"><button class="btn sun" data-act="hall">${ic('trophy')} Hall of Fame</button></div>
@@ -895,7 +951,7 @@
     document.querySelectorAll('#spot,.bubble,#golden,#alertBtn,#ipoBtn,#phone,.pop,.coin,.confetti,.toast').forEach((e) => e.remove());
     if (goldenEl) { clearTimeout(goldenEl._t); goldenEl = null; }
     nextGolden = nextHurdle = nextProblem = nextNag = Infinity; recentHurdles = [];
-    shownIdea = -1; stageShown = -1; crewSig = ''; paneSig = ''; alertHtml = ''; cpsHtml = ''; ownerHtml = ''; ideaTagHtml = ''; goalHtml = ''; tab = 'shop';
+    shownIdea = -1; stageShown = -1; sceneShown = ''; crewSig = ''; paneSig = ''; alertHtml = ''; cpsHtml = ''; ownerHtml = ''; ideaTagHtml = ''; goalHtml = ''; tab = 'shop';
     S = SC.newState('My Startup'); S.visited = []; S.created = now();
     $('coName').textContent = S.name; $('tapHint').hidden = false; $('pane').innerHTML = '';
     renderIdea(false); renderStage(true); renderTabs(); liveUpdate();

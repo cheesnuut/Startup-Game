@@ -219,7 +219,8 @@ test('the goal tracker always points at the next step and the three ways to win'
   s.earned = 2e7; g = SC.nextGoal(s); assert.equal(g.label, 'Buyers notice you');
   assert.ok(SC.winPaths(s).every((w) => !w.ready), 'nothing to claim yet');
   s.earned = 2e9; s.profitStreak = 3;
-  g = SC.nextGoal(s); assert.ok(g.done);
+  g = SC.nextGoal(s); assert.equal(g.label, 'Moon Base', 'after you can win, the goal keeps going');
+  assert.ok(SC.nextGoal({ earned: 2e15 }).done, 'Galactic HQ is the end of the road');
   const w = Object.fromEntries(SC.winPaths(s).map((x) => [x.id, x]));
   assert.ok(w.ipo.ready, 'IPO ready at $1B');
   assert.ok(!w.profitable.ready && w.profitable.pct > 0.5 && w.profitable.pct < 1, 'empire needs the 10-day streak');
@@ -274,4 +275,46 @@ test('the shop shows each hire per day, matching what the bills charge', () => {
   for (const h of SC.HIRES) { const e = SC.hireEcon(s, h.id); assert.ok(e.profitDay > 0, `${h.id} should always be a profitable hire`); }
   const e = SC.hireEcon(s, 'dog');
   assert.equal(e.perDay, e.perSec * SC.DAY);
+});
+
+test('hype meter: taps fill it, a full meter starts the Hype Train, then it cools down and fades when idle', () => {
+  const s = SC.newState(); s.unlocked.hype = true; s.owned.granny = 10;
+  const taps = Math.ceil(1 / SC.HYPE.perTap);
+  let t = 100;
+  for (let i = 0; i < taps - 1; i++) SC.click(s, t += 0.1);
+  assert.equal(s.hype.trains, 0);
+  SC.click(s, t += 0.1);
+  assert.equal(s.hype.trains, 1, 'full meter starts the train');
+  assert.ok(Math.abs(SC.cps(s, t + 1) - SC.baseCps(s) * SC.HYPE.mult) < 1e-6, `everyone ×${SC.HYPE.mult}`);
+  SC.click(s, t + 1); assert.equal(s.hype.v, 0, 'no filling during the train or cooldown');
+  const after = t + SC.HYPE.secs + SC.HYPE.cooldown + 1;
+  for (let i = 0; i < 20; i++) SC.click(s, after + i * 0.1);
+  const v = s.hype.v; assert.ok(v > 0);
+  SC.tick(s, 5, after + 10); assert.ok(s.hype.v < v, 'hype fades when you stop tapping');
+  const locked = SC.newState(); SC.click(locked, 1); assert.ok(!locked.hype, 'nothing before it unlocks');
+});
+
+test('late game: Bulby grows into a corporation and taps earn a share of per-second money', () => {
+  const s = SC.newState(); s.owned.unicorn = 2;
+  const base = SC.clickValue(s, 0);
+  s.upgrades.push('corp1'); assert.equal(SC.ideaLevel(s), 5); assert.equal(SC.IDEA_FORMS[5].name, 'Bulby Inc. HQ');
+  assert.ok(Math.abs(SC.tapPct(s) - 0.05) < 1e-9);
+  assert.ok(SC.clickValue(s, 0) > base * 5 + SC.baseCps(s) * 0.049, 'x5 and 5% of per-second');
+  s.upgrades.push('corp3', 'hustle', 'foundermode'); assert.equal(SC.ideaLevel(s), 7);
+  assert.ok(Math.abs(SC.tapPct(s) - (0.05 + 0.2 + 0.02 + 0.05)) < 1e-9);
+});
+
+test('new places, hires and moves are all complete', () => {
+  assert.equal(SC.RENT.length, SC.STAGES.length, 'every place has rent');
+  for (const st of SC.STAGES.slice(1)) assert.ok(SC.ROADMAP.some((r) => r.at === st.at), `${st.name} is on the roadmap`);
+  for (const h of SC.HIRES) {
+    for (const table of ['UPKEEP', 'UPKEEP_WHAT', 'PROBLEMS', 'FIRE_LINES']) assert.ok(SC[table][h.id], `${h.id} missing ${table}`);
+    assert.ok(SC.UPGRADES.some((u) => u.target === h.id), `${h.id} has upgrades`);
+  }
+  for (const m of SC.REAL_MOVES) assert.ok(SC.REAL_ODDS[m[0]], `${m[0]} has odds`);
+  assert.ok(SC.REAL_MOVES.every((m, i, a) => !i || a[i - 1][2] <= m[2]), 'moves are listed cheapest first');
+  const s = SC.newState(); s.unlocked.bills = true; s.owned.granny = 10;
+  const team = SC.costs(s).team; s.upgrades.push('real_cfo');
+  assert.ok(Math.abs(SC.costs(s).team - team * 0.85) < 1e-6, 'a real CFO trims team costs by 15%');
+  s.earned = 1e13; assert.equal(SC.STAGES[SC.stageIdx(s)].name, 'Mars Colony');
 });

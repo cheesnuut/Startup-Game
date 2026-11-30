@@ -19,6 +19,10 @@
     { id: 'sheep', name: 'Server Sheep', cost: 8e7, cps: 44000, desc: 'A literal farm of fluffy servers. The cloud, but woolly.' },
     { id: 'rocket', name: 'Rocket Office', cost: 7e8, cps: 260000, desc: 'Commute to work in orbit. Parking is still a nightmare.' },
     { id: 'unicorn', name: 'Unicorn Stable', cost: 7e9, cps: 1.6e6, desc: 'Every startup wants to be one. You just bought a whole herd.' },
+    { id: 'alien', name: 'Alien Intern', cost: 7e10, cps: 1.2e7, desc: 'Arrived by flying saucer asking for "work experience on Earth". Six arms, types in six languages, none of them human.' },
+    { id: 'clone', name: 'Clone of You', cost: 7e11, cps: 8.8e7, desc: 'Finally, someone who understands your vision. Still steals your lunch from the office fridge.' },
+    { id: 'timetravel', name: 'Time-Travel Consultant', cost: 7e12, cps: 6.5e8, desc: 'Visiting from the year 2091. Knows exactly which ideas work. Bills by the century.' },
+    { id: 'dragon', name: 'Office Dragon', cost: 7e13, cps: 4.8e9, desc: 'Guards the treasury and heats the whole building. Accounting is nervous.' },
   ];
   SC.hire = (id) => SC.HIRES.find((h) => h.id === id);
   SC.GROWTH = 1.15;
@@ -32,6 +36,12 @@
   U.push({ id: 'click2', idea: 2, name: 'AI Pro Plan', desc: 'Faster AI, bigger screen. Bulby upgrades to a desktop. Taps earn ×3 again.', cost: 25000, kind: 'click', mult: 3, req: (s) => (s.owned.robot || 0) >= 10 });
   U.push({ id: 'click3', idea: 3, name: 'AI Team Plan', desc: 'A whole team of AIs on your idea. Bulby becomes a humming server tower. Taps ×3.', cost: 2e6, kind: 'click', mult: 3, req: (s) => (s.owned.robot || 0) >= 25 });
   U.push({ id: 'click4', idea: 4, name: 'AI Enterprise Plan', desc: 'The "contact sales" plan. Bulby becomes a supercomputer with a giant brain. Taps ×3.', cost: 3e8, kind: 'click', mult: 3, req: (s) => (s.owned.robot || 0) >= 50 });
+  // Bulby keeps growing with the company: from gadget to corporation to planet. Each also makes every tap earn a slice of per-second money.
+  U.push({ id: 'corp1', idea: 5, name: 'Incorporate Bulby', desc: 'Bulby becomes Bulby Inc., a gleaming tower with his face on top and a tie the size of a bus. Taps ×5, and each tap also earns 5% of your per-second money.', cost: 2e10, kind: 'click', mult: 5, tapPct: 0.05, req: (s) => s.earned >= 2e9 });
+  U.push({ id: 'corp2', idea: 6, name: 'Bulby Megacorp', desc: 'A whole city of Bulby towers, a jingle and a lawyer for each one. Taps ×5, and each tap also earns 10% of your per-second money.', cost: 2e12, kind: 'click', mult: 5, tapPct: 0.1, req: (s) => s.earned >= 2e11 });
+  U.push({ id: 'corp3', idea: 7, name: 'Planet Bulby', desc: 'Bulby buys a planet and puts his face on it. Moons orbit him for the vibes. Taps ×5, and each tap also earns 20% of your per-second money.', cost: 2e14, kind: 'click', mult: 5, tapPct: 0.2, req: (s) => s.earned >= 2e13 });
+  U.push({ id: 'foundermode', name: 'Founder Mode', desc: 'You answer emails in your sleep. Each tap also earns 5% of your per-second money.', cost: 5e7, kind: 'tappct', tapPct: 0.05, req: (s) => s.clicks >= 3000 });
+  U.push({ id: 'maincharacter', name: 'Main Character Energy', desc: 'You walk into rooms in slow motion. Each tap also earns 10% of your per-second money.', cost: 5e10, kind: 'tappct', tapPct: 0.1, req: (s) => s.clicks >= 10000 });
   U.push({ id: 'hustle', name: 'Hustle Culture', desc: 'Each tap also earns 2% of your per-second money. Sleep is for the funded.', cost: 60000, kind: 'hustle', req: (s) => s.clicks >= 800 });
   const NAMES = {
     sibling: [['Bribe Them With Candy', 'Siblings ×2. Sugar-powered productivity.'], ['Let Them Borrow the Car', 'Siblings ×2. Mom does not know about this.'], ['Promise Them Equity', 'Siblings ×2. They don\'t know what it means either.']],
@@ -44,6 +54,10 @@
     hype: [['Studio Microphone', 'Podcast Bros ×2. Now 30% more "literally".']],
     sheep: [['Solar-Powered Wool', 'Server Sheep ×2. Green energy, white fluff.']],
     rocket: [['Space Snacks', 'Rocket Offices ×2. Freeze-dried pizza is still pizza.']],
+    alien: [['Universal Translator', 'Alien Interns ×2. They finally understand "per my last email".'], ['Saucer Parking', 'Alien Interns ×2. No more circling the block for three hours.'], ['Strict No-Probing Policy', 'Alien Interns ×2. HR is very relieved.']],
+    clone: [['Name Tags', 'Clones ×2. Nobody knows which one is the real you. Including you.'], ['Clone Stand-ups', 'Clones ×2. A meeting where everyone agrees with you. Bliss.'], ['Clone Holiday Rota', 'Clones ×2. One of you finally takes a holiday.']],
+    timetravel: [['Paradox Insurance', 'Consultants ×2. Fewer grandfathers accidentally erased.'], ['"Good Feelings" About Stocks', 'Consultants ×2. They just have a hunch. Every single time.'], ['Yesterday\'s Deadlines', 'Consultants ×2. Work is done before you ask for it.']],
+    dragon: [['Fireproof Desks', 'Dragons ×2. Fewer flaming spreadsheets.'], ['Gold-Plated Cave', 'Dragons ×2. A happy dragon is a productive dragon.'], ['Dragon Yoga', 'Dragons ×2. Calmer breathing, less fire.']],
     unicorn: [['Rainbow Polish', 'Unicorns ×2. Sparkle increases valuation. That\'s just science.']],
   };
   const AT = [[1, 10], [5, 50], [25, 500]]; // [how many you own, cost as a multiple of the hire's base price]
@@ -63,8 +77,23 @@
     ['competition', 'Win a Startup Competition', 2e6, 'click', 2, 'Taps ×2. You beat 40 teams and got a giant novelty cheque that doesn\'t fit in your car.', 'Pitch competitions and accelerators give money, mentors and credibility. Apply to lots of them.'],
     ['news', 'Get Featured in the News', 1e7, 'all', 1.12, 'Everyone +12%. They spelled your name wrong, but nobody cares.', 'Journalists want a story, not an ad. Pitch something surprising: a number, a trend, a human angle.'],
     ['conference', 'Speak at a Big Conference', 1e8, 'all', 1.12, 'Everyone +12%. You said "um" 61 times. The crowd still loved it.', 'Speaking makes you look like the expert. Start at small local events and work your way up.'],
+    ['hackathon', 'Host a Hackathon', 3e5, 'click', 1.5, 'Taps ×4 for a day. 48 hours, 300 pizzas and one genuinely good idea.', 'Hackathons find talent and ideas fast. Give people a real problem and good snacks.'],
+    ['patent', 'File a Patent', 7e5, 'all', 1.1, 'Everyone +10%. 47 pages of legal words that mean "a lightbulb, but sad". Approved!', 'Patents and trademarks protect what makes you different, but they cost time and money. Protect your name first.'],
+    ['producthunt', 'Launch on Product Hunt', 3e6, 'all', 1.1, 'Instant cash. You were #1 Product of the Day! (There were four products that day.)', 'Launch sites give you a burst of early users. Have a simple sign-up ready and reply to every comment.'],
+    ['cfo', 'Hire a Real CFO', 2e7, 'lean', 0.85, 'Team costs −15% forever. She found $40,000 a month in forgotten subscriptions. Grandma had 12 streaming services.', 'A good finance person pays for themselves: cutting waste, planning cash and keeping you out of trouble.'],
+    ['popup', 'Open a Pop-up Shop', 5e7, 'all', 1.1, 'Everyone earns more for 2 days. The queue went round the block (it was for the bakery next door, but still).', 'Pop-up shops let you meet customers face to face and test a new area without signing a long lease.'],
+    ['abroad', 'Open an Office Abroad', 3e8, 'all', 1.15, 'Everyone +15%. New country, new customers, new snacks. The llama needed a passport.', 'Going international means new laws, taxes and cultures. Start with one country that is a lot like your home market.'],
+    ['influencer', 'Pay a Famous Influencer', 5e8, 'all', 1.1, 'Everyone earns ×2 for a day. They held your product upside down. It still went viral.', 'Influencer deals work when their audience matches your customers. Pay for results, not follower counts.'],
+    ['award', 'Win Startup of the Year', 3e9, 'click', 2, 'Taps ×2. Grandma gave the acceptance speech. It was 40 minutes long. Standing ovation.', 'Awards bring press and trust, which helps with hiring and sales. Apply for them, but don\'t build your plan around winning.'],
     ['superbowl', 'Run a Super Bowl Ad', 5e9, 'all', 1.25, 'Everyone +25%. It stars Grandma and the llama. America is confused but interested.', 'Huge ad campaigns only pay off once your product and pricing are proven. Most startups grow through cheaper channels first.'],
+    ['aimodel', 'Build Your Own AI Model', 3e10, 'all', 1.2, 'Everyone +20%. It\'s smart, fast and only sometimes insists it is a pirate.', 'Building your own tech can protect you from copycats, but it is expensive. Build what makes you special and rent the rest.'],
+    ['buyrival', 'Buy Your Biggest Rival', 3e11, 'all', 1.25, 'Everyone +25%. You bought the company that copied your app (in blue). It is pink now.', 'Buying a company gets you customers and talent fast, but merging two teams is hard. Plan the people part.'],
+    ['worldtour', 'Go on a World Tour', 5e11, 'all', 1.1, 'Everyone earns ×2.5 for 2 days. 14 cities, 9 time zones, one very tired llama.', 'Meeting customers in person around the world builds loyalty that ads can\'t buy.'],
+    ['satellite', 'Launch a Company Satellite', 3e12, 'golden', 2, 'Viral unicorns show up twice as often. It beams your logo across the planet. Astronomers are annoyed.', 'Big flashy projects get attention, but make sure they actually help your customers.'],
+    ['livelaunch', 'Launch a Rocket on Live TV', 5e13, 'all', 1.1, 'Everyone earns ×4 for 2 days. Grandma pressed the big red button. Two billion people watched.', 'Big public moments are risky. Rehearse, have a backup plan, and be honest if it goes wrong.'],
+    ['martians', 'Sign a Deal with the Martians', 3e14, 'all', 1.3, 'Everyone +30%. They pay in rocks, but they are extremely valuable rocks.', 'Every new market has its own customs. Learn how your customers like to do business before you pitch.'],
   ];
+  SC.REAL_MOVES.sort((a, b) => a[2] - b[2]);
   // How likely each move is to work the first time, and what happens when it doesn't.
   // Every failure teaches you something: +15% chance next time.
   SC.REAL_ODDS = {
@@ -80,6 +109,20 @@
     competition: [0.4, 'You came 4th out of 40. The prize was only for the top 3. So close!'],
     news: [0.5, 'The journalist ran the story, but next to "local dog learns skateboarding". The dog won.'],
     conference: [0.65, 'Your slides didn\'t load, so you did interpretive dance. Mixed reviews.'],
+    hackathon: [0.7, 'Everyone built a crypto app. Nobody slept. Nothing works.'],
+    patent: [0.6, 'The patent office said your idea looks "a lot like a lightbulb". Fair.'],
+    producthunt: [0.55, 'You launched on the same day as a celebrity\'s toaster app. Buried.'],
+    cfo: [0.7, 'The CFO saw your spreadsheet and fainted. Try another candidate.'],
+    popup: [0.65, 'The shop opened on a public holiday. You sold one keyring. To Mom.'],
+    abroad: [0.55, 'The office opened in the wrong city. Same name, different country.'],
+    influencer: [0.5, 'The influencer posted about your rival instead. They sent an apology emoji.'],
+    award: [0.45, 'You lost to an app that tells you when your toast is ready.'],
+    aimodel: [0.5, 'The model only learned to say "as a large language model" in 40 voices.'],
+    buyrival: [0.5, 'Their board said no, then posted about it. Awkward.'],
+    worldtour: [0.6, 'Your luggage went on its own world tour. You visited 14 airports.'],
+    satellite: [0.55, 'The satellite reached orbit facing the wrong way. It is advertising to Jupiter.'],
+    livelaunch: [0.55, 'The rocket did a little hop and sat down. The internet made it a meme.'],
+    martians: [0.5, 'The Martians said they will "circle back". They meant orbit.'],
     superbowl: [0.55, 'Your ad aired during a bathroom break. Nobody saw it. Super expensive nap.'],
   };
   SC.realChance = (s, key) => Math.min(0.95, SC.REAL_ODDS[key][0] + 0.15 * ((s.realFails || {})[key] || 0));
@@ -94,7 +137,13 @@
     social: ['golden', 2, 2, 4, 0.08],
     samples: ['all', 1.4, 1, 5, 0.15],
     cold: ['cash', 0.5, 0, 6, 0.12],
+    hackathon: ['click', 4, 1, 4, 0.06],
+    producthunt: ['cash', 1, 0, 6, 0.15],
+    popup: ['all', 1.5, 2, 6, 0.2],
+    influencer: ['all', 2, 1, 7, 0.3],
     superbowl: ['all', 3, 2, 10, 1.0],
+    worldtour: ['all', 2.5, 2, 12, 0.8],
+    livelaunch: ['all', 4, 2, 15, 1.2],
   };
   SC.isCampaign = (key) => !!SC.CAMPAIGNS[key];
   SC.move = (key) => SC.REAL_MOVES.find((m) => m[0] === key);
@@ -116,6 +165,9 @@
     { name: 'Desktop', blurb: 'A proper setup: big screen, faster AI. Each tap does even more.' },
     { name: 'Server Tower', blurb: 'A team of AIs works on your idea with you. It hums. It is warm. It is a little scary.' },
     { name: 'Supercomputer', blurb: 'Your idea has a brain the size of a fridge. Every tap is basically a research lab.' },
+    { name: 'Bulby Inc. HQ', blurb: 'Bulby is a corporation now: a shiny tower with his face on top and a tie the size of a bus. Every tap is a board decision.' },
+    { name: 'Bulby Megacorp', blurb: 'A whole city of Bulby towers. He has a logo, a jingle and a lawyer for each one.' },
+    { name: 'Planet Bulby', blurb: 'Bulby bought a planet and put his face on it. Moons orbit him for the vibes.' },
   ];
   SC.ideaLevel = (s) => U.filter((u) => u.idea && s.upgrades.includes(u.id)).reduce((m, u) => Math.max(m, u.idea), 0);
 
@@ -127,6 +179,8 @@
     { id: 'office', name: 'A Real Office', at: 1e7 },
     { id: 'tower', name: 'Skyscraper HQ', at: 1e9 },
     { id: 'moon', name: 'Moon Base', at: 1e11 },
+    { id: 'mars', name: 'Mars Colony', at: 1e13 },
+    { id: 'galaxy', name: 'Galactic HQ', at: 1e15 },
   ];
   SC.stageIdx = (s) => { let i = 0; SC.STAGES.forEach((st, k) => { if (s.earned >= st.at) i = k; }); return i; };
 
@@ -141,6 +195,7 @@
     { id: 'bills', when: (s) => s.earned >= 1000 },
     { id: 'problems', when: (s) => SC.totalOwned(s) >= 3 && s.earned >= 700 },
     { id: 'ipo', when: (s) => s.earned >= SC.IPO_AT },
+    { id: 'hype', when: (s) => s.earned >= 20000 },
   ];
 
   /** A random id for one company's run, so the Hall of Fame can't list the same run twice. */
@@ -153,7 +208,7 @@
       gameTime: 0, dayIndex: 0, campaigns: {}, campaignWins: 0, dayEarned0: 0, days: [], bills: [], billSeq: 1, accrue: { rent: 0, team: 0, tax: 0 }, billsStart: null, profitStreak: 0, inbox: [], acqCooldown: 0, finished: null,
       mom: { borrowed: false, amount: 0, repaid: false, at: 0, nags: 0 },
       stars: 0, ipos: 0, buffs: [], goldens: 0, hurdles: 0, scams: 0,
-      log: [], lastSeen: 0, buyQty: 1, created: 0, runId: SC.makeRunId(),
+      log: [], lastSeen: 0, buyQty: 1, created: 0, runId: SC.makeRunId(), look: { scene: 'auto', sky: 'day' }, maxStage: 0,
     };
   };
 
@@ -196,14 +251,17 @@
   };
   const realMult = (s, kind) => SC.UPGRADES.filter((u) => u.kind === kind && s.upgrades.includes(u.id)).reduce((m, u) => m * u.mult, 1);
   SC.goldenSpeed = (s) => realMult(s, 'golden') * SC.campaignMult(s, 'golden'); // how much more often viral unicorns appear
-  SC.pitchBonus = (s) => realMult(s, 'pitch');   // bigger investor offers
+  SC.pitchBonus = (s) => realMult(s, 'pitch');
+  SC.leanMult = (s) => realMult(s, 'lean');     // a real CFO trims team costs   // bigger investor offers
   SC.hireCps = (s, id) => (s.problem && s.problem.id === id ? 0 : 1) * (s.owned[id] || 0) * SC.hire(id).cps * SC.hireMult(s, id) * SC.globalMult(s);
   SC.baseCps = (s) => SC.HIRES.reduce((t, h) => t + SC.hireCps(s, h.id), 0);
   SC.cps = (s, now) => SC.baseCps(s) * SC.buffMult(s, now, 'cps') * SC.campaignMult(s, 'all');
+  /** Share of per-second money each tap also earns (Hustle Culture, Founder Mode, Bulby's corporate forms...). */
+  SC.tapPct = (s) => (s.upgrades.includes('hustle') ? 0.02 : 0) + SC.UPGRADES.filter((u) => u.tapPct && s.upgrades.includes(u.id)).reduce((t, u) => t + u.tapPct, 0);
   SC.clickValue = function (s, now) {
     const m = SC.UPGRADES.filter((u) => u.kind === 'click' && s.upgrades.includes(u.id)).reduce((a, u) => a * u.mult, 1) * SC.campaignMult(s, 'click');
     let v = 1 * m * (1 + s.stars * 0.02);
-    if (s.upgrades.includes('hustle')) v += SC.baseCps(s) * 0.02;
+    v += SC.baseCps(s) * SC.tapPct(s);
     return v * SC.buffMult(s, now, 'click');
   };
 
@@ -217,13 +275,33 @@
     earn(s, SC.cps(s, now) * dt);
     if (s.problem) { const l = Math.min(s.cash, s.problem.bleed * dt); s.cash -= l; s.problem.lost += l; }
     s.buffs = activeBuffs(s, now);
+    SC.hypeDecay(s, dt, now);
     // the day clock only runs while you play (big jumps, e.g. a sleeping tab, don't fast-forward days)
     s.gameTime = (s.gameTime || 0) + Math.min(dt, 5);
     while (Math.floor(s.gameTime / SC.DAY) > s.dayIndex) { s.dayIndex++; SC.newDay(s, now); }
     for (const [key, c] of Object.entries(s.campaigns || {})) if (c.readyAt && !c.notified && s.gameTime >= c.readyAt) { c.notified = true; s.inbox.push({ type: 'campaignReady', key }); }
   };
   SC.day = (s) => (s.dayIndex || 0) + 1;
-  SC.click = function (s, now) { const v = SC.clickValue(s, now); s.clicks++; earn(s, v); return v; };
+  SC.click = function (s, now) { const v = SC.clickValue(s, now); s.clicks++; earn(s, v); SC.hypeTap(s, now); return v; };
+
+  // ------------------------------------------------------------------ hype meter: taps build hype, a full meter starts the Hype Train
+  // It multiplies everyone's earnings, so tapping stays worth it however big the company gets.
+  SC.HYPE = { perTap: 0.008, idle: 1.5, decay: 0.05, mult: 3, secs: 12, cooldown: 40 };
+  SC.hypeState = (s) => (s.hype = s.hype || { v: 0, last: 0, until: 0, cool: 0, trains: 0 });
+  SC.hypeTap = function (s, now) {
+    if (!s.unlocked.hype) return null;
+    const h = SC.hypeState(s);
+    if (now < h.cool) return null;              // train running or cooling down
+    h.v = Math.min(1, h.v + SC.HYPE.perTap); h.last = now;
+    if (h.v < 1) return null;
+    h.v = 0; h.until = now + SC.HYPE.secs; h.cool = h.until + SC.HYPE.cooldown; h.trains++;
+    s.buffs.push({ label: `Hype Train! Everyone ×${SC.HYPE.mult}`, cps: SC.HYPE.mult, until: h.until, hype: true });
+    return 'train';
+  };
+  SC.hypeDecay = function (s, dt, now) {
+    const h = s.hype; if (!h || h.v <= 0) return;
+    if (now - h.last > SC.HYPE.idle) h.v = Math.max(0, h.v - SC.HYPE.decay * dt);
+  };
 
   SC.buy = function (s, id, qty) {
     const c = SC.cost(id, s.owned[id] || 0, qty || 1);
@@ -244,6 +322,10 @@
     sheep: 'One less sheep. The servers are 3% less fluffy.',
     rocket: 'A Rocket Office was decommissioned. It is now a very expensive garden shed.',
     unicorn: 'You released a unicorn into the wild. It looked back once, majestically.',
+    alien: 'The Alien Intern beamed back up. They left Earth a review: "3 stars. Good snacks."',
+    clone: 'You fired yourself. It was weirdly emotional for both of you.',
+    timetravel: 'The consultant left. They said they already knew this would happen.',
+    dragon: 'The dragon left with 30% of the gold and 100% of the curtains (burnt).',
   };
   SC.AWKWARD = { mult: 0.9, secs: 30 };
   /** Severance: 10% of what that helper costs to hire right now. You get nothing back for them. */
@@ -269,7 +351,7 @@
   /** What one helper earns and costs, all per game day (1 day = 1 minute of play) so they can be compared. */
   SC.hireEcon = function (s, id) {
     const h = SC.hire(id), m = SC.hireMult(s, id), perSec = h.cps * m * SC.globalMult(s);
-    const perDay = perSec * SC.DAY, upkeepDay = s.unlocked.bills ? h.cps * SC.UPKEEP[id] * Math.sqrt(m) * SC.DAY : 0;
+    const perDay = perSec * SC.DAY, upkeepDay = s.unlocked.bills ? h.cps * SC.UPKEEP[id] * Math.sqrt(m) * SC.DAY * SC.leanMult(s) : 0;
     const taxDay = s.unlocked.bills ? perDay * SC.TAX : 0;
     return { perSec, perDay, upkeepDay, taxDay, profitDay: perDay - upkeepDay - taxDay };
   };
@@ -393,13 +475,13 @@
   SC.BANKRUPT_AFTER = 15; // a bill this many days overdue sinks the company
   SC.TAX = 0.1;          // taxes: 10% of what you earn
   // what each helper costs to keep, as a share of what they earn before boosts
-  SC.UPKEEP = { sibling: 0.3, robot: 0.35, granny: 0.3, intern: 0.3, llama: 0.3, cat: 0.3, dog: 0.3, hype: 0.3, sheep: 0.3, rocket: 0.3, unicorn: 0.3 };
-  SC.UPKEEP_WHAT = { sibling: 'snacks', robot: 'AI subscription', granny: 'tea & biscuits', intern: 'pizza', llama: 'hay', cat: 'tuna', dog: 'treats & belly rubs', hype: 'studio hire', sheep: 'electricity', rocket: 'rocket fuel', unicorn: 'rainbow polish' };
+  SC.UPKEEP = { sibling: 0.3, robot: 0.35, granny: 0.3, intern: 0.3, llama: 0.3, cat: 0.3, dog: 0.3, hype: 0.3, sheep: 0.3, rocket: 0.3, unicorn: 0.3, alien: 0.3, clone: 0.3, timetravel: 0.3, dragon: 0.3 };
+  SC.UPKEEP_WHAT = { sibling: 'snacks', robot: 'AI subscription', granny: 'tea & biscuits', intern: 'pizza', llama: 'hay', cat: 'tuna', dog: 'treats & belly rubs', hype: 'studio hire', sheep: 'electricity', rocket: 'rocket fuel', unicorn: 'rainbow polish', alien: 'space snacks', clone: 'your salary (again)', timetravel: 'time fuel', dragon: 'gold coins' };
   // rent per day for each office (the bedroom is free: Mom pays)
-  SC.RENT = [0, 60, 1500, 40000, 1.5e6, 6e7];
+  SC.RENT = [0, 60, 1500, 40000, 1.5e6, 6e7, 2.5e9, 1e11];
   SC.costs = function (s) {
     // better-trained staff cost more too (their pay grows more slowly than their output)
-    const team = SC.HIRES.reduce((t, h) => t + (s.owned[h.id] || 0) * h.cps * SC.UPKEEP[h.id] * Math.sqrt(SC.hireMult(s, h.id)) * SC.DAY, 0);
+    const team = SC.HIRES.reduce((t, h) => t + (s.owned[h.id] || 0) * h.cps * SC.UPKEEP[h.id] * Math.sqrt(SC.hireMult(s, h.id)) * SC.DAY, 0) * SC.leanMult(s);
     const rent = SC.RENT[SC.stageIdx(s)];
     const tax = SC.incomePerDay(s) * SC.TAX;
     return { rent, team, tax, total: rent + team + tax };
@@ -457,6 +539,9 @@
     { at: 1e7, label: 'A Real Office', icon: 'office' },
     { at: 5e7, label: 'Buyers notice you', icon: 'handshake' },
     { at: 1e9, label: 'Skyscraper HQ', icon: 'city' },
+    { at: 1e11, label: 'Moon Base', icon: 'moon' },
+    { at: 1e13, label: 'Mars Colony', icon: 'mars' },
+    { at: 1e15, label: 'Galactic HQ', icon: 'galaxy' },
   ];
   /** The very next thing to aim for, with progress from the previous step (0..1). */
   SC.nextGoal = function (s) {
@@ -516,7 +601,7 @@
     if (eff === 'all') return `Everyone earns ×${m} ${len}`;
     if (eff === 'click') return `Taps earn ×${m} ${len}`;
     if (eff === 'golden') return `Viral unicorns show up ${m}× as often ${len}`;
-    return `Instant cash: about half a day of income`;
+    return `Instant cash: about ${m >= 1 ? `${m} day${m === 1 ? '' : 's'}` : 'half a day'} of income`;
   };
   SC.runCampaign = function (s, key, rng) {
     const info = SC.campaignInfo(s, key), cost = SC.campaignCost(s, key);
@@ -581,7 +666,7 @@
   /** Start a new company, keeping fame, trophies and what you've learned. */
   SC.newRun = function (s) {
     const f = s.finished || { gain: 0 };
-    const keep = { name: s.name, allTime: s.allTime, stars: s.stars + f.gain, ipos: s.ipos, acquisitions: s.acquisitions, empires: s.empires, achievements: s.achievements, tutorials: s.tutorials, mom: s.mom, unlocked: s.unlocked, goldens: s.goldens, hurdles: s.hurdles, scams: s.scams, problemsFixed: s.problemsFixed, billsOnTime: s.billsOnTime, buyQty: s.buyQty, created: s.created, visited: s.visited };
+    const keep = { name: s.name, allTime: s.allTime, stars: s.stars + f.gain, ipos: s.ipos, acquisitions: s.acquisitions, empires: s.empires, achievements: s.achievements, tutorials: s.tutorials, mom: s.mom, unlocked: s.unlocked, goldens: s.goldens, hurdles: s.hurdles, scams: s.scams, problemsFixed: s.problemsFixed, billsOnTime: s.billsOnTime, buyQty: s.buyQty, created: s.created, visited: s.visited, look: s.look, maxStage: s.maxStage };
     Object.assign(s, SC.newState(s.name), keep);
     s.lastPitch = -1e9;
     return f;
@@ -590,6 +675,26 @@
   // ------------------------------------------------------------------ hurdles (funny, but real lessons underneath)
   // run(g) mutates state through helpers and returns a result line.
   SC.HURDLES = [
+    { id: 'takeover', who: 'unicorn', title: 'A hostile takeover attempt!', text: 'MegaCorp is quietly buying up your company. Their CEO sent you a fruit basket. It\'s a threat.', min: (s) => s.earned > 1e9,
+      choices: [
+        { label: 'Fight it with lawyers', run: (g) => { g.pay(g.secs(300)); g.buff('Defended!', 1.5, 60); return 'Your lawyers win. Expensive, but the team is fired up: everything ×1.5 for 60s.'; } },
+        { label: 'Charm their CEO', run: (g) => { if (g.chance(0.5)) { g.gain(g.secs(900)); return 'You became golf buddies. They invest instead of taking over!'; } g.buff('Distracted', 0.5, 60); return 'You lost at golf and the deal talks drag on. Everything at half speed for 60s.'; } },
+      ], tip: 'Real life tip: keep enough control of your company (and a friendly board) so nobody can take it from you.' },
+    { id: 'crash', who: 'hype', title: 'The stock market crashed!', text: 'Everyone is panicking. The Podcast Bro is recording an emergency episode from under his desk.', min: (s) => s.earned > 5e8,
+      choices: [
+        { label: 'Panic and sell everything', run: (g) => { g.lose(0.15); return 'You sold at the very bottom. A classic. Lost 15% of your cash.'; } },
+        { label: 'Stay calm and keep building', run: (g) => { g.buff('Steady hands', 1.5, 90); return 'Customers notice you are still here. Everything ×1.5 for 90s.'; } },
+      ], tip: 'Real life tip: many great companies were built during downturns. Keep your runway, stay calm and keep shipping.' },
+    { id: 'elontweet', who: 'rocket', title: 'Elon tweeted about you', text: 'He replied "interesting" under your launch video. Nobody knows what it means.', min: (s) => s.earned >= 1e11,
+      choices: [
+        { label: 'Reply with a meme', run: (g) => { if (g.chance(0.5)) { g.gain(g.secs(1800)); return 'He liked it and posted a rocket emoji. Sales go to the moon (you are already there).'; } g.lose(0.1); return 'He blocked you. His fans left 40,000 one-star reviews. Lost 10% of your cash.'; } },
+        { label: 'Ignore it', run: (g) => { g.buff('Unbothered', 1.2, 60); return 'Smart. The internet forgot by lunchtime. Everything ×1.2 for 60s.'; } },
+      ], tip: 'Real life tip: one celebrity post can make or break a week. Build a business that doesn\'t depend on anyone\'s mood.' },
+    { id: 'aliens', who: 'alien', title: 'Aliens want to invest', text: 'They offer a trillion space-dollars in exchange for Grandma\'s secret cookie recipe.', min: (s) => s.earned >= 1e13 || (s.owned.alien || 0) > 0,
+      choices: [
+        { label: 'Take the deal', run: (g) => { if (g.chance(0.6)) { g.gain(g.secs(3600)); return 'They paid! Space-dollars convert at a great rate.'; } g.lose(0.1); return 'Space-dollars turned out to be glitter. Grandma is not speaking to you.'; } },
+        { label: 'Protect the recipe', run: (g) => { g.buff('Grandma is proud', 1.5, 90); return 'Grandma baked everyone cookies. Morale is through the roof: everything ×1.5 for 90s.'; } },
+      ], tip: 'Real life tip: read the fine print on every deal, especially what you give away. Some things are worth more than money.' },
     { id: 'nap', who: 'granny', title: 'Grandma fell asleep on the keyboard', text: 'She typed "zzzzzzzz" 40,000 times and accidentally shipped it to customers.', min: (s) => s.owned.granny > 0,
       choices: [
         { label: 'Let her nap, roll it back', run: (g) => { g.lose(0.05); return 'Rolled back. A few customers liked "zzzz mode", weirdly.'; } },
@@ -692,6 +797,10 @@
     hype: ['The Podcast Bro got cancelled', 'He said something weird on air. Customers are angry online.', 'Hire a PR agency', 'Write apology posts', 'When something goes wrong in public, own it fast and apologise properly.'],
     sheep: ['The Server Sheep overheated', 'Too much wool, not enough fans. Servers keep crashing.', 'Call the sheep shearer', 'Shear them yourself', 'Monitor your systems so you hear about problems before customers do.'],
     rocket: ['Rocket Office has a fuel leak', 'Everyone is floating around in the hallway instead of working.', 'Call mission control', 'Duct tape it', 'Fix small leaks early. Small problems grow into expensive ones.'],
+    alien: ['The Alien Intern got homesick', 'Keeps staring at the sky and sighing in four dimensions.', 'Pay for a call home', 'Show them the stars yourself', 'Staff far from home need extra care. Check in with remote teams often.'],
+    clone: ['Your clone started a rival startup', 'Using your idea. And your laptop. And somehow your mom.', 'Hire a lawyer', 'Out-argue yourself', 'Get IP and non-compete agreements signed early. Ideas walk out of the door.'],
+    timetravel: ['The consultant changed the past', 'Now your company was founded by a potato. The paperwork is very confusing.', 'Hire a time cop', 'Fix the timeline yourself', 'Big changes ripple. Keep good records so you can undo mistakes.'],
+    dragon: ['The dragon is sitting on the payroll', 'Refuses to release anyone\'s salary. Calls it "my precious".', 'Bribe it with gold', 'Coax it off yourself', 'Never let one person (or dragon) control all the money. Two people should sign off on payments.'],
     unicorn: ['A unicorn lost its horn', 'It refuses to sparkle until the horn is found. Valuation is wobbling.', 'Glue it back on, professionally', 'Search the stable', 'Protect what makes you special. Lose it, and you\'re just a horse.'],
   };
   /** Taps needed to fix it yourself: bigger helpers are harder, and it gets harder every time you do it. */
@@ -735,6 +844,12 @@
     ['robots', 'Skynet (Lite)', 'Own 10 AI agents.', (s) => (s.owned.robot || 0) >= 10],
     ['goodboy', 'Who\'s a Good Boy?', 'Hire Paddington, Celebrity Dog.', (s) => (s.owned.dog || 0) >= 1],
     ['fired', 'You\'re Fired!', 'Let a helper go.', (s) => (s.fired || 0) >= 1],
+    ['aliens', 'Close Encounters', 'Hire an Alien Intern.', (s) => (s.owned.alien || 0) >= 1],
+    ['dragon', 'Here Be Dragons', 'Hire an Office Dragon.', (s) => (s.owned.dragon || 0) >= 1],
+    ['mars', 'Beat Elon to Mars', 'Move into the Mars Colony.', (s) => s.earned >= 1e13],
+    ['galaxy', 'Galaxy Brain', 'Open Galactic HQ.', (s) => s.earned >= 1e15],
+    ['hypetrain', 'All Aboard the Hype Train', 'Fill the hype meter.', (s) => ((s.hype || {}).trains || 0) >= 1],
+    ['bulbyinc', 'Bulby Means Business', 'Incorporate Bulby.', (s) => s.upgrades.includes('corp1')],
     ['zoo', 'This Is a Zoo Now', 'Own a llama AND a cat.', (s) => s.owned.llama > 0 && s.owned.cat > 0],
     ['mom', 'Bank of Mom & Dad', 'Borrow money from your parents.', (s) => s.mom.borrowed],
     ['goodkid', 'Good Kid', 'Pay your parents back. They\'re telling everyone.', (s) => s.mom.repaid],
@@ -784,6 +899,15 @@
     if (s.deals) n.push('Investor describes your company as "a rocket ship". You are not sure he has seen it.');
     if (s.earned > 1e6) n.push(`${s.name.toUpperCase()} NOW WORTH MORE THAN A MEDIUM-SIZED BOAT`);
     if (s.earned > 1e9) n.push('Experts confirm: you are officially a unicorn. Please stop asking them to check again.');
+    if (s.earned >= 1e11) n.push('Local billionaire Elon says he "basically invented" your Moon Base. Has not been invited.');
+    if (s.earned >= 1e11) n.push('Moon rent now payable in Dogecoin, says landlord Elon. Nobody asked him.');
+    if (s.earned >= 1e13) n.push('ELON FURIOUS AFTER YOU REACH MARS FIRST. Renames his rocket "Actually I Was First".');
+    if (s.earned >= 1e15) n.push('Galactic HQ opens. Elon now claims he invented the galaxy. Galaxy declines to comment.');
+    if (s.owned.alien) n.push('Alien Intern asks what a "weekend" is. Nobody at the startup knows either.');
+    if (s.owned.clone) n.push('Founder and clone argue for 6 hours. Both win.');
+    if (s.owned.timetravel) n.push('Time-Travel Consultant warns: "do NOT invest in self-driving horses".');
+    if (s.owned.dragon) n.push('Office Dragon named "Hottest Employee of the Year". HR asks everyone to stop.');
+    if ((s.hype || {}).trains) n.push('HYPE TRAIN SPOTTED. Passengers report "vibes" and "mild motion sickness".');
     return n;
   };
 
