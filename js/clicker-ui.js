@@ -406,7 +406,7 @@
       let act = '';
       if (held) act = `<span class="chip ok">${k === office ? 'Your office' : 'Done'}</span>`;
       else if (next && S.earned < o.need) act = `<span class="hint">Earn ${fmt(o.need)} in total to be taken seriously</span>`;
-      else if (next && SC.polCooling(S)) act = `<span class="hint">You stepped down. You can come back in ${Math.ceil((p.rejoinAt - t) / SC.DAY)} day(s)</span>`;
+      else if (next && SC.polOut(S)) act = '<span class="hint">You stepped down. Rejoin politics below to run again</span>';
       else if (next && t < p.nextRun) act = `<span class="hint">You can run again in ${Math.ceil((p.nextRun - t) / SC.DAY)} day(s)</span>`;
       else if (next) act = `<button class="btn sun" data-act="runOffice" data-cost="${o.cost}">${ic('podium')} Run for ${esc(o.name)}: ${fmt(o.cost)} · ${Math.round(SC.electionChance(S) * 100)}% chance</button>`;
       return `<div class="row polrow${held ? ' held' : ''}"><div class="info"><b>${esc(o.name)}</b><p>${esc(o.perk)}</p>${act}</div></div>`;
@@ -424,8 +424,11 @@
         <small>${p.entered ? `Real-life moves: ${odds >= 0 ? '+' : ''}${odds}% odds` : 'Approval starts counting once you get involved'}${office ? ` · drops a little every day in office` : ''}</small>
         ${(S.pol && t < S.pol.taxFreeUntil) ? `<small class="plus">Tax-free for ${Math.ceil((S.pol.taxFreeUntil - t) / SC.DAY)} more day(s)</small>` : ''}</div></div>
       <div class="sect"><h3>${ic('podium')} Offices</h3></div>${offices}
-      <div class="sect"><h3>${ic('bolt')} Political moves</h3></div>${SC.polCooling(S) ? `<p class="hint">You're out of politics for now. Back in ${Math.ceil((p.rejoinAt - t) / SC.DAY)} day(s), if you want.</p>` : acts}
-      ${p.entered ? `<div class="sect"><h3>${ic('eek')} Had enough?</h3></div><button class="btn white leavepol" data-act="leavePolAsk">Leave politics</button>` : ''}`;
+      <div class="sect"><h3>${ic('bolt')} Political moves</h3></div>${SC.polOut(S) ? '<p class="hint">You\'re out of politics for now.</p>' : acts}
+      ${p.entered ? `<div class="sect"><h3>${ic('eek')} Had enough?</h3></div><button class="btn white leavepol" data-act="leavePolAsk">Leave politics</button>` : ''}
+      ${SC.polOut(S) ? `<div class="sect"><h3>${ic('podium')} Miss it?</h3></div>${SC.canRejoin(S)
+        ? '<button class="btn sun rejoinpol" data-act="rejoinPol">Rejoin politics</button><p class="hint">You start again as a private citizen, with 50% approval.</p>'
+        : `<button class="btn white rejoinpol" disabled>Rejoin politics in ${Math.ceil((p.rejoinAt - t) / SC.DAY)} day(s)</button><p class="hint">The voters need a little break from you first.</p>`}` : ''}`;
   }
   function leavePolAsk() {
     const p = SC.polState(S), office = SC.office(S);
@@ -445,7 +448,17 @@
       <p class="tip">${ic('bulb')} Real life: when business leaders step into politics, their companies often become polarising too. Some customers love it, some leave, and the brand takes time to recover.</p>
       <div class="btns"><button class="btn" data-act="close">Back to business</button></div>`);
     showNews(h[4]);
-    setTimeout(() => phone(ART.sprite.rocket(), 'Elok', 'Welcome to the club. Half of them think you\'re a genius, half think you\'re the worst. Honestly, that\'s a normal Tuesday.'), 3000);
+    if (S.pol.resigned === 1) setTimeout(() => phone(ART.sprite.rocket(), 'Elok', 'Welcome to the club. Half of them think you\'re a genius, half think you\'re the worst. Honestly, that\'s a normal Tuesday.'), 3000);
+  }
+  function rejoinedPolitics(r) {
+    if (!r) return;
+    AUD.play('fanfare'); renderPanel(true); liveUpdate(); save();
+    const h = SC.comebackHeadlines();
+    openModal(`<div class="art">${ART.podium()}</div><h2>${r.times > 1 ? 'Back again!' : 'You\'re back in politics!'}</h2>
+      <p>You start as a private citizen with ${Math.round(S.pol.approval)}% approval. Your approval counts again, so you can run for office and make political moves.</p>
+      <div class="headlines"><p class="love">${ic('heart')} ${esc(h[0])}</p><p class="love">${ic('heart')} ${esc(h[3])}</p></div>
+      <div class="btns"><button class="btn" data-act="close">Let's go</button></div>`);
+    showNews(h[1 + (r.times % 2)]);
   }
   function electionResult(r) {
     if (!r) return;
@@ -959,6 +972,7 @@
       case 'runOffice': electionResult(SC.runForOffice(S)); break;
       case 'leavePolAsk': leavePolAsk(); break;
       case 'leavePolYes': leftPolitics(SC.leavePolitics(S)); break;
+      case 'rejoinPol': rejoinedPolitics(SC.rejoinPolitics(S)); break;
       case 'polAct': {
         const r = SC.polAct(S, el.dataset.id, t); if (!r) break;
         AUD.play(r.good ? 'kaching' : 'sad'); toast(`${r.good ? ':smile:' : ':eek:'} ${r.text}`); renderPanel(true); liveUpdate(); save();

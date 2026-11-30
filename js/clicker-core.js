@@ -993,7 +993,7 @@
   SC.nextOffice = (s) => SC.OFFICES[SC.office(s) + 1] || null;
   SC.runForOffice = function (s, rng) {
     const p = SC.polState(s), o = SC.nextOffice(s), t = s.gameTime || 0;
-    if (!o || s.earned < o.need || s.cash < o.cost || t < p.nextRun || SC.polCooling(s)) return null;
+    if (!o || s.earned < o.need || s.cash < o.cost || t < p.nextRun || SC.polOut(s)) return null;
     s.cash -= o.cost; p.entered = true; p.elections++;
     SC.log(s, `Election campaign: ${o.name}`, -o.cost);
     const chance = SC.electionChance(s);
@@ -1017,7 +1017,7 @@
   SC.polAct = function (s, id, now, rng) {
     rng = rng || Math.random;
     const info = SC.polActionInfo(s, id), p = SC.polState(s), t = s.gameTime || 0;
-    if (!info.a || !info.ready || !info.allowed || s.cash < info.cost || SC.polCooling(s)) return null;
+    if (!info.a || !info.ready || !info.allowed || s.cash < info.cost || SC.polOut(s)) return null;
     s.cash -= info.cost; p.entered = true; p.cds[id] = t + info.a[4] * SC.DAY;
     if (info.cost) SC.log(s, info.a[1], -info.cost);
     const r = rng();
@@ -1041,6 +1041,22 @@
   SC.REJOIN_DAYS = 10;
   SC.MIXED_DAYS = 10;
   SC.polCooling = (s) => !!(s.pol && (s.gameTime || 0) < (s.pol.rejoinAt || 0));
+  /** Stepped down and not back yet: offices and moves wait until you choose to rejoin. */
+  SC.polOut = (s) => !!(s.pol && s.pol.resigned && !s.pol.entered);
+  SC.canRejoin = (s) => SC.polOut(s) && !SC.polCooling(s);
+  /** Back into politics as a private citizen: approval counts again and the love-or-hate fuss stops. */
+  SC.rejoinPolitics = function (s) {
+    if (!SC.canRejoin(s)) return null;
+    const p = s.pol; p.entered = true; p.rejoins = (p.rejoins || 0) + 1; p.mixedUntil = 0; p.nextRun = 0;
+    SC.log(s, 'Rejoined politics', 0);
+    return { times: p.rejoins };
+  };
+  SC.comebackHeadlines = () => [
+    'THE COMEBACK NOBODY ASKED FOR: founder returns to politics.',
+    'Founder\'s return speech is just the word "Hi" followed by 40 minutes of waving.',
+    'Campaign posters reprinted with a small sticker that says "I\'m back".',
+    'Grandma has baked 3,000 "Welcome Back" cookies. Nobody asked her to. Everyone is grateful.',
+  ];
   SC.leavePolitics = function (s) {
     const p = s.pol; if (!p || !p.entered) return null;
     const was = SC.OFFICES[p.office];

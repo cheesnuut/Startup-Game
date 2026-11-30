@@ -405,10 +405,17 @@ test('leaving politics drops the perks, blocks a quick return and brings love-or
   assert.equal(SC.polAct(s, 'babies', 0, () => 0), null);
   const n = SC.news(s); const mixed = SC.mixedHeadlines(s);
   assert.ok(mixed.every((h) => n.includes(h)), 'the ticker is full of mixed headlines');
+  assert.equal(SC.rejoinPolitics(s), null, 'the voters need a break first');
   s.gameTime = (SC.REJOIN_DAYS + 1) * SC.DAY; s.dayIndex = SC.MIXED_DAYS + 1;
+  assert.equal(SC.runForOffice(s, () => 0), null, 'you have to choose to rejoin first');
+  assert.ok(SC.canRejoin(s)); assert.equal(SC.rejoinPolitics(s).times, 1);
+  assert.ok(!SC.polOut(s) && s.pol.entered, 'back in');
   assert.ok(SC.runForOffice(s, () => 0), 'back after the break');
   assert.ok(!SC.news(s).includes(mixed[0]), 'the fuss dies down');
   SC.checkAchievements(s); assert.ok(s.achievements.includes('steppeddown'));
+  // and you can leave and come back as often as you like
+  assert.ok(SC.leavePolitics(s)); assert.equal(s.pol.resigned, 2);
+  s.gameTime += (SC.REJOIN_DAYS + 1) * SC.DAY; assert.equal(SC.rejoinPolitics(s).times, 2);
 });
 
 test('Galactic HQ needs a space battle against Elok first, with Grandma and a miracle as helpers', () => {
