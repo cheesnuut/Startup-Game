@@ -340,7 +340,7 @@
     const e = SC.hireEcon(S, id), q = S.buyQty || 1, hire = `<span class="price">Hire${q > 1 ? ` ${q}` : ''} for ${fmt(cost)}</span>`;
     if (!perDay) return `<p>Each earns <b>${fmt(e.perSec)}</b> every second · ${hire}</p>`;
     const days = cost / Math.max(1e-9, e.profitDay * q);
-    const back = days < 1 ? 'pays for itself in under a day' : `pays for itself in ${Math.ceil(days)} day${Math.ceil(days) === 1 ? '' : 's'}`;
+    const back = days < 1 ? 'pays for itself in under a day' : `pays for itself in ${Math.ceil(days).toLocaleString('en-US')} day${Math.ceil(days) === 1 ? '' : 's'}`;
     return `<p>Each earns <b>${fmt(e.perDay)} a day</b> · costs ${fmt(e.upkeepDay)} a day in ${SC.UPKEEP_WHAT[id]}, plus ${Math.round(SC.taxRate(S) * 100)}% tax</p>
       <p class="econ"><b class="plus">+${fmt(e.profitDay)} profit a day</b> each, after costs · ${back} · ${hire}</p>`;
   }

@@ -1190,12 +1190,13 @@
   };
 
   // ------------------------------------------------------------------ number words for humans
-  const WORDS = ['', '', ' million', ' billion', ' trillion', ' quadrillion', ' quintillion'];
+  const WORDS = ['', ' thousand', ' million', ' billion', ' trillion', ' quadrillion', ' quintillion', ' sextillion', ' septillion', ' octillion', ' nonillion', ' decillion', ' undecillion', ' duodecillion', ' tredecillion'];
   SC.fmt = function (n) {
     n = Math.max(0, Number(n) || 0);
     if (n < 10) return '$' + (Math.floor(n * 10) / 10).toLocaleString('en-US');
     if (n < 1e6) return '$' + Math.floor(n).toLocaleString('en-US');
     const tier = Math.min(WORDS.length - 1, Math.floor(Math.log10(n) / 3));
-    return '$' + (n / Math.pow(1000, tier)).toFixed(2).replace(/\.?0+$/, '') + WORDS[tier];
+    if (n >= 1e45) return '$' + n.toExponential(2).replace('e+', ' × 10^');
+    return '$' + Number((n / Math.pow(1000, tier)).toFixed(2)).toLocaleString('en-US') + WORDS[tier];
   };
 })(globalThis.SC = globalThis.SC || {});
