@@ -53,7 +53,7 @@ h1,h2,h3,.num{font-family:Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing
 .ticker{background:var(--ink);color:#fff;font-size:13px;padding:5px 12px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:grab}
 .ticker::-webkit-scrollbar{display:none}
 #news{display:inline-block;padding-right:24px}
-.world{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+.world{display:grid;grid-template-columns:minmax(0,1fr);min-height:0;grid-row:4} /* always the last, stretchy row, whether or not the ad strip is showing */
 .world.open{grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr)}
 .stage{position:relative;overflow:hidden;min-height:0;border-right:3px solid transparent;isolation:isolate;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
 .world.open .stage{border-right-color:var(--ink)}
