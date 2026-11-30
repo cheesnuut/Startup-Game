@@ -4,7 +4,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { validateFeedback, feedbackEmail, FEEDBACK_FROM } from './feedback.js';
 
-const ENDINGS = ['ipo', 'acquired', 'profitable', 'retired'];
+const ENDINGS = ['ipo', 'acquired', 'profitable', 'retired', 'legend'];
 const MAX_PAYOUT = 1e21;      // well above anything the game can produce
 const LIST_SIZE = 50;
 const COOLDOWN_MS = 15000;    // one submission per visitor every 15 seconds

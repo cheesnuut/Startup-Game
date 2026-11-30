@@ -834,6 +834,8 @@
       }
       case 'ipo': ipoModal(); break;
       case 'goal': AUD.play('click'); goalModal(); break;
+      case 'legendAsk': legendAsk(); break;
+      case 'legendYes': { const f = SC.claimLegend(S); if (f) { closeModal(true); save(); showEnding(f); } break; }
       case 'fbType': fbType = el.dataset.v; document.querySelectorAll('[data-act=fbType]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === fbType))); AUD.play('click'); break;
       case 'fbSend': sendFeedback(); break;
       case 'fbOpen':
@@ -1010,6 +1012,7 @@
     openModal(`<h2>${ic('flag')} How to win</h2><p>Grow from your bedroom into a giant company, then end it your way. Just don't go broke on the way!</p>
       <ol class="road">${road}</ol>${moveBtn}
       <h3 class="ways">3 ways to win</h3>${paths}
+      ${S.unlocked.politics ? legendCard() : ''}
       <p class="tip">${ic('sparkle')} <b>Not ready to stop?</b> Keep growing past Skyscraper HQ to the Moon, Mars and a whole galaxy. The bigger your company when you win, the bigger your payout and your Hall of Fame rank.</p>
       <div class="winpath cashout"><h3>${ic('piggy')} Want to stop early?</h3><p>Cash out any time from the Co-working Space (${fmt(SC.CASHOUT_AT)}) on. A small buyer pays half what your share is worth. It counts as a win, just a smaller one.</p>
         ${SC.canCashOut(S) ? `<button class="btn white" data-act="cashOutAsk">Cash out for ${fmt(SC.cashOutValue(S))}</button>` : `<small>${fmt(S.earned)} of ${fmt(SC.CASHOUT_AT)}</small>`}</div>
@@ -1017,6 +1020,22 @@
       <p class="tip">${ic('star')} Every win gives you Fame stars for your next startup. The more of your company you still own, the more stars you get.</p>
       <div class="btns"><button class="btn sun" data-act="hall">${ic('trophy')} See the Hall of Fame</button><button class="btn white" data-act="close">Back to work</button></div>`);
     modal.querySelector('.modal').classList.add('goal');
+  }
+  function legendCard() {
+    const checks = SC.legendChecks(S), ready = SC.legendReady(S);
+    return `<div class="winpath legendcard ${ready ? 'ready' : ''}"><h3>${ic('star')} The true ending: win everything</h3>
+      <p>Going public is nice. But a true legend wins <b>their country, a religion and the business</b>, all in one lifetime.</p>
+      <ul class="checks">${checks.map((c) => `<li class="${c.done ? 'done' : ''}"><b>${c.done ? '✓' : '○'} ${esc(c.label)}</b><small>${esc(c.how)}</small></li>`).join('')}</ul>
+      ${ready ? `<button class="btn sun" data-act="legendAsk">${ic('star')} Claim the true ending</button>` : `<small>${checks.filter((c) => c.done).length} of 3 done</small>`}</div>`;
+  }
+  function legendAsk() {
+    if (!SC.legendReady(S)) return;
+    AUD.play('fanfare');
+    openModal(`<div class="art">${ART.idea[SC.ideaLevel(S)]()}</div><h2>Claim the true ending?</h2>
+      <p>You're the President, you've got a miracle (or a church), and you own a galaxy. There is genuinely nothing left to win.</p>
+      <table class="money"><tr><td>Your share is worth</td><td>${fmt(SC.valuation(S) * S.ownership / 100)}</td></tr><tr class="sum"><td>Legendary exit (×${SC.LEGEND_BONUS})</td><td class="plus">${fmt(SC.valuation(S) * S.ownership / 100 * SC.LEGEND_BONUS)}</td></tr></table>
+      <p>This ends the game with <b>double Fame stars</b> and a very special badge in the Hall of Fame.</p>
+      <div class="btns"><button class="btn sun" data-act="legendYes">${ic('star')} Win everything</button><button class="btn white" data-act="close">Not yet</button></div>`);
   }
   function profitableModal() {
     AUD.play('fanfare'); confetti(80);
@@ -1028,13 +1047,18 @@
   function showEnding(f, quiet) {
     if (!f) return;
     if (!quiet) { AUD.play(f.win ? 'fanfare' : 'sad'); if (f.win) confetti(150); }
+    const ceremony = f.type === 'legend' ? `<div class="ceremony"><div class="trio"><div>${ART.podium()}</div><div>${(S.miracles || 0) > 0 ? ART.jesus() : ART.icon.bulb()}</div><div>${ART.idea[SC.ideaLevel(S)]()}</div></div>
+      <p class="brave">"Ladies and gentlemen... the founder." <i>(slow clap)</i></p>
+      <ul class="headlines-legend"><li>FOUNDER WINS COUNTRY, RELIGION AND BUSINESS IN ONE AFTERNOON. Experts: "Is that allowed?" Lawyers: "Technically, yes."</li>
+      <li>Nation's grandmas declare a national cookie day in the founder's honour. Attendance: mandatory.</li>
+      <li>Elok reportedly "fine", "totally fine", and "not crying, it's space dust".</li></ul></div>` : '';
     const art = f.type === 'bankrupt' ? ART.icon.bill() : f.type === 'acquired' ? ART.investor.shark() : f.type === 'ipo' ? ART.sprite.unicorn() : f.type === 'retired' ? ART.icon.piggy() : ART.idea[SC.ideaLevel(S)]();
     const hof = !f.win ? '' : f.hofRank
       ? `<div class="hofbox done">${ic('trophy')} <b>You're #${f.hofRank} in the Hall of Fame!</b><button class="btn white" data-act="hall">See the Hall of Fame</button></div>`
       : `<div class="hofbox"><b>${ic('trophy')} What's your name, founder?</b><p class="hint">Add it to the Hall of Fame so everyone who plays can see what you walked away with.</p>
         <input id="hofName" maxlength="20" placeholder="Type your name" aria-label="Your name for the Hall of Fame" enterkeyhint="done" autocomplete="nickname" value="${esc(playerName())}">
         <div class="btns"><button class="btn sun" data-act="hofSubmit">Add me to the Hall of Fame</button><button class="btn white" data-act="hall">Just look</button></div><p class="hint" id="hofMsg" role="status"></p></div>`;
-    openModal(`<div class="art">${art}</div><p class="gametitle">${f.win ? 'You won!' : 'Game over'}</p><h2>${esc(f.title)}</h2><p>${esc(f.text)}</p>
+    openModal(`<div class="art">${art}</div><p class="gametitle">${f.type === 'legend' ? 'THE TRUE ENDING' : f.win ? 'You won!' : 'Game over'}</p><h2>${esc(f.title)}</h2><p>${esc(f.text)}</p>${ceremony}
       ${f.win ? `<p class="walkaway">You walked away with <b class="plus">${fmt(f.payout)}</b></p>${hof}` : ''}
       <table class="money"><tr><td>Company</td><td>${esc(S.name)}</td></tr><tr><td>Days played</td><td>${f.day}</td></tr>
       <tr><td>Total earned</td><td>${fmt(f.earned)}</td></tr><tr><td>You owned</td><td>${Math.round(f.ownership)}%</td></tr>
@@ -1048,7 +1072,7 @@
   // ---------------------------------------------------------------- Hall of Fame (shared by everyone, served by worker/index.js)
   const HALL_URL = '/api/hall';
   const PLAYER_KEY = 'hts-player';
-  const ENDING_BADGE = { ipo: ['bell', 'Went public'], acquired: ['handshake', 'Acquired'], profitable: ['city', 'Profitable Empire'], retired: ['piggy', 'Cashed out'] };
+  const ENDING_BADGE = { legend: ['star', 'WON EVERYTHING'], ipo: ['bell', 'Went public'], acquired: ['handshake', 'Acquired'], profitable: ['city', 'Profitable Empire'], retired: ['piggy', 'Cashed out'] };
   function playerName() { try { return localStorage.getItem(PLAYER_KEY) || ''; } catch (e) { return ''; } }
   const hallOffline = () => location.protocol === 'file:';
   function hallTable(entries, mine) {
@@ -1209,6 +1233,21 @@
     openModal(`<div class="art">${ART.sprite[r.id]()}</div><h2>Fixed! Back to work.</h2><p>That problem cost you <b>${fmt(r.lost)}</b> while it lasted. The faster you fix things, the less you lose.</p>
       <p class="tip">${ic('bulb')} Real life: ${esc(r.tip)}</p><div class="btns"><button class="btn" data-act="close">Phew</button></div>`);
   }
+
+  // ---------------------------------------------------------------- the tab bar scrolls by mouse drag and wheel too (touch already works)
+  (function dragScroll(bar) {
+    let down = false, startX = 0, startLeft = 0, moved = false;
+    bar.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button !== 0) return; down = true; moved = false; startX = e.clientX; startLeft = bar.scrollLeft; });
+    window.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 5) { moved = true; bar.classList.add('dragging'); }
+      if (moved) bar.scrollLeft = startLeft - dx;
+    });
+    window.addEventListener('pointerup', () => { down = false; setTimeout(() => bar.classList.remove('dragging'), 0); });
+    bar.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true); // a drag isn't a tab click
+    bar.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && bar.scrollWidth > bar.clientWidth) { bar.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  })($('tabs'));
 
   // ---------------------------------------------------------------- the ☰ menu
   const GUIDES = [

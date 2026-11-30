@@ -316,6 +316,9 @@ test('new places, hires and moves are all complete', () => {
     assert.ok(SC.UPGRADES.some((u) => u.target === h.id), `${h.id} has upgrades`);
   }
   for (const m of SC.REAL_MOVES) assert.ok(SC.REAL_ODDS[m[0]], `${m[0]} has odds`);
+  const art = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/clicker-art.js'), 'utf8');
+  for (const m of SC.REAL_MOVES) assert.ok(art.includes(`${m[0]}: drawn('r-${m[0]}'`), `${m[0]} has a picture`);
+  for (const h of SC.HIRES) assert.ok(art.includes(`${h.id}: drawn('${h.id}'`), `${h.id} has a sprite`);
   assert.ok(SC.REAL_MOVES.every((m, i, a) => !i || a[i - 1][2] <= m[2]), 'moves are listed cheapest first');
   const s = SC.newState(); s.unlocked.bills = true; s.owned.granny = 10;
   const team = SC.costs(s).team; s.upgrades.push('real_cfo');
@@ -408,7 +411,7 @@ test('leaving politics drops the perks, blocks a quick return and brings love-or
   SC.checkAchievements(s); assert.ok(s.achievements.includes('steppeddown'));
 });
 
-test('Galactic HQ needs a space battle against Elok first, with Grandma and a miracle as rare helpers', () => {
+test('Galactic HQ needs a space battle against Elok first, with Grandma and a miracle as helpers', () => {
   const s = SC.newState(); s.earned = 2e15; s.cash = 1e15; s.stage = 6;
   assert.ok(SC.needsDuel(s, SC.nextMove(s)));
   assert.equal(SC.moveUp(s), null, 'no moving in before the battle');
@@ -432,9 +435,25 @@ test('Galactic HQ needs a space battle against Elok first, with Grandma and a mi
   for (let i = 0; i < 200 && !SC.prayReady(p); i++) SC.duelStep(p, 0, 0.05);
   assert.ok(SC.prayReady(p));
   assert.ok(SC.duelHelp(p, 'god').worked && p.result === 'won' && p.miracle);
-  const unlucky = SC.newDuel(() => 0.99); assert.ok(!unlucky.canPray);
-  for (let i = 0; i < 200 && !unlucky.result; i++) SC.duelStep(unlucky, 0, 0.05);
-  assert.equal(SC.duelHelp(unlucky, 'god'), null, 'some players never get the chance');
+  const anyone = SC.newDuel(() => 0.99); assert.ok(anyone.canPray, 'every player can pray when close to losing');
+  const twice = SC.newDuel(); for (let i = 0; i < 200 && !SC.prayReady(twice); i++) SC.duelStep(twice, 0, 0.05);
+  SC.duelHelp(twice, 'god'); assert.equal(SC.duelHelp(twice, 'god'), null, 'only once');
   SC.winDuel(s, p); assert.ok(SC.moveUp(s) && SC.STAGES[SC.stageIdx(s)].id === 'galaxy');
   SC.checkAchievements(s); assert.ok(s.achievements.includes('deed') && s.achievements.includes('miracle'));
+});
+
+test('the true ending needs your country, a religion and the business', () => {
+  const s = SC.newState(); s.earned = 3e15; s.owned.dragon = 5;
+  assert.ok(!SC.legendReady(s) && SC.claimLegend(s) === null);
+  s.pol = { office: 4, approval: 60, entered: true, cds: {} };
+  s.stage = 7; assert.ok(!SC.legendReady(s), 'still needs a religion');
+  s.upgrades.push('real_church'); assert.ok(SC.legendReady(s), 'founding the Church of Bulby counts');
+  const share = SC.valuation(s) * s.ownership / 100;
+  const f = SC.claimLegend(s);
+  assert.equal(f.type, 'legend'); assert.equal(f.payout, share * SC.LEGEND_BONUS);
+  assert.ok(f.gain >= 2 && f.gain % 2 === 0, 'double Fame stars');
+  SC.checkAchievements(s); assert.ok(s.achievements.includes('legend'));
+  const t = SC.newState(); t.pol = { office: 5 }; t.stage = 7; t.miracles = 1; assert.ok(SC.legendReady(t), 'a miracle counts too');
+  const church = SC.UPGRADES.find((u) => u.id === 'real_church');
+  const early = SC.newState(); early.earned = 1e16; early.stage = 6; assert.ok(!church.req(early), 'the church needs Galactic HQ');
 });

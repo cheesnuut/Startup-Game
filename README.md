@@ -22,6 +22,7 @@
 - **A clear goal**: the flag button in the play area shows your next step and opens a "How to win" screen with your progress on every ending
 - **Cash out early**: from the Co-working Space on, sell to a small buyer for half your share's value. A smaller win, but you can stop whenever you like
 - **Hall of Fame**: after any win, add your name to a shared leaderboard everyone can see, ranked by how much money you walked away with (served by `worker/index.js`; scores live in a Cloudflare Durable Object)
+- **The true ending**: win your country (President), a religion (a miracle in the space battle, or found the Church of Bulby) and the business (Galactic HQ) to claim "You Won Everything", with a triple payout and double Fame
 - **Endings**: Profitable Empire (stay profitable 10 days at Skyscraper size), Acquired (accept a buyout offer), Go public (IPO), or Bankrupt. Every ending lets you start again with Fame stars
 - **Investors**: sell slices of your company for cash now, and get a smaller prize when you go public
 - **Go public (IPO)**: restart with Fame stars that boost everything

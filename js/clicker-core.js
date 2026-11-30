@@ -99,6 +99,7 @@
     ['worldtour', 'Go on a World Tour', 5e11, 'all', 1.1, 'Everyone earns ×2.5 for 2 days. 14 cities, 9 time zones, one very tired llama.', 'Meeting customers in person around the world builds loyalty that ads can\'t buy.'],
     ['satellite', 'Launch a Company Satellite', 3e12, 'golden', 2, 'Viral unicorns show up twice as often. It beams your logo across the planet. Astronomers are annoyed.', 'Big flashy projects get attention, but make sure they actually help your customers.'],
     ['livelaunch', 'Launch a Rocket on Live TV', 5e13, 'all', 1.1, 'Everyone earns ×4 for 2 days. Grandma pressed the big red button. Two billion people watched.', 'Big public moments are risky. Rehearse, have a backup plan, and be honest if it goes wrong.'],
+    ['church', 'Found the Church of Bulby', 5e15, 'all', 1.2, 'Everyone +20%, and you now have a religion. Followers wear tiny lightbulbs on their heads and greet each other with "stay bright". Grandma runs the bake sale.', 'Strong brands can feel almost like a belief system. Treat that trust carefully: it\'s easy to lose and very hard to win back.'],
     ['martians', 'Sign a Deal with the Martians', 3e14, 'all', 1.3, 'Everyone +30%. They pay in rocks, but they are extremely valuable rocks.', 'Every new market has its own customs. Learn how your customers like to do business before you pitch.'],
   ];
   SC.REAL_MOVES.sort((a, b) => a[2] - b[2]);
@@ -132,6 +133,7 @@
     worldtour: [0.6, 'Your luggage went on its own world tour. You visited 14 airports.'],
     satellite: [0.55, 'The satellite reached orbit facing the wrong way. It is advertising to Jupiter.'],
     livelaunch: [0.55, 'The rocket did a little hop and sat down. The internet made it a meme.'],
+    church: [0.5, 'Only three people came to the first service. One was Elok, taking notes.'],
     martians: [0.5, 'The Martians said they will "circle back". They meant orbit.'],
     superbowl: [0.55, 'Your ad aired during a bathroom break. Nobody saw it. Super expensive nap.'],
   };
@@ -162,7 +164,7 @@
   for (const [key, name, cost, kind, mult, desc, tip] of SC.REAL_MOVES) {
     if (SC.isCampaign(key)) continue;
     U.push({ id: 'real_' + key, real: true, art: key, name, cost, kind, mult, desc, tip,
-      req: (s) => s.earned >= cost * 0.5 && (kind !== 'pitch' || !!s.unlocked.invest) });
+      req: (s) => s.earned >= cost * 0.5 && (kind !== 'pitch' || !!s.unlocked.invest) && (key !== 'church' || SC.stageIdx(s) >= 7) });
   }
   U.push({ id: 'bookkeeper', name: 'Hire a Bookkeeper', desc: 'Pays your bills automatically on their due date (when you have the cash). No more late interest!', cost: 6000, kind: 'autopay', req: (s) => !!s.unlocked.bills });
   U.push({ id: 'cookies', name: 'Grandma\'s Cookie Breaks', desc: 'Everyone +10%. Morale is up, waistlines are up.', cost: 80000, kind: 'all', mult: 1.1, req: (s) => (s.owned.granny || 0) >= 10 });
@@ -209,8 +211,8 @@
   // he pushes back on his own and gets stronger every second. Reach +goal before -goal or the time runs out.
   SC.DUEL = { goal: 60, rex: 5, ramp: 0.12, secs: 25, rematch: 30 };
   //  - Grandma shows up in about half of battles, part-way through. Her cookie bribe works half the time: taps count ×1.5 after that.
-  //  - Divine help is rare: in some battles only, when you're close to losing, you can pray. Jesus arrives with a space ray and you win.
-  SC.DUEL_HELP = { grandmaChance: 0.5, grandmaFrom: 6, grandmaTo: 14, bribeChance: 0.5, bribeMult: 1.5, prayChance: 0.35, prayBelow: -0.5, prayLastSecs: 6 };
+  //  - Divine help: whenever you're close to losing, you can pray. Jesus arrives with a space ray and you win.
+  SC.DUEL_HELP = { grandmaChance: 0.5, grandmaFrom: 6, grandmaTo: 14, bribeChance: 0.5, bribeMult: 1.5, prayChance: 1, prayBelow: -0.5, prayLastSecs: 6 };
   SC.needsDuel = (s, m) => !!(m && m.stage.id === 'galaxy' && !s.rexBeaten);
   SC.newDuel = (rng) => {
     rng = rng || Math.random; const H = SC.DUEL_HELP;
@@ -221,7 +223,7 @@
   SC.duelElapsed = (d) => SC.DUEL.secs - d.left;
   SC.grandmaHere = (d) => d.grandmaAt != null && !d.used.grandma && SC.duelElapsed(d) >= d.grandmaAt;
   /** Close to losing: pushed most of the way back, or the clock is nearly out and you're still short. */
-  SC.nearLosing = (d) => d.pos <= SC.DUEL_HELP.prayBelow * SC.DUEL.goal || (d.left <= SC.DUEL_HELP.prayLastSecs && d.pos < SC.DUEL.goal * 0.6);
+  SC.nearLosing = (d) => d.pos <= SC.DUEL_HELP.prayBelow * SC.DUEL.goal || (d.left <= SC.DUEL_HELP.prayLastSecs && d.pos < SC.DUEL.goal);
   SC.prayReady = (d) => d.canPray && !d.used.god && !d.result && SC.nearLosing(d);
   SC.duelStep = function (d, taps, dt) {
     if (d.result) return d;
@@ -666,6 +668,15 @@
     ];
   };
 
+  // ------------------------------------------------------------------ the true ending: win your country, a religion and the business
+  SC.LEGEND_BONUS = 3;   // a legendary exit is valued at 3x your share
+  SC.legendChecks = (s) => [
+    { id: 'country', label: 'Your country', how: 'Be President (or higher) in Politics', done: SC.office(s) >= 4 },
+    { id: 'religion', label: 'A religion', how: 'Get saved by a miracle in the space battle, or found the Church of Bulby', done: (s.miracles || 0) > 0 || s.upgrades.includes('real_church') },
+    { id: 'business', label: 'The business', how: 'Own Galactic HQ', done: SC.stageIdx(s) >= 7 },
+  ];
+  SC.legendReady = (s) => !s.finished && SC.legendChecks(s).every((c) => c.done);
+  SC.claimLegend = (s) => (SC.legendReady(s) ? SC.endRun(s, 'legend', SC.valuation(s) * s.ownership / 100 * SC.LEGEND_BONUS) : null);
   SC.acceptAcquisition = function (s) { if (!s.acqOffer) return null; const o = s.acqOffer; s.acqOffer = null; return SC.endRun(s, 'acquired', o.price * s.ownership / 100); };
   SC.declineAcquisition = function (s) { s.acqOffer = null; s.acqCooldown = s.dayIndex + 8; };
   SC.negotiateAcquisition = function (s, rng) {
@@ -741,6 +752,7 @@
     acquired: { win: true, title: 'Acquired!', text: 'A bigger company bought your startup. You signed a lot of papers, cried a little, and bought Mom a house.' },
     ipo: { win: true, title: 'You went public!', text: 'You rang the bell at the stock exchange. Now strangers can buy a piece of your company, and your grandma checks the stock price every 5 minutes.' },
     retired: { win: true, title: 'Cashed out early', text: 'You sold to a small local buyer who paid fast but only paid half. You bought a boat. A small one. It\'s called "Pivot".' },
+    legend: { win: true, title: 'You Won Everything', text: 'Country: you\'re the President. Religion: you were personally rescued by a miracle in space (or you started your own, which the lawyers say also counts). Business: you own a galaxy. Historians are calling it "a lot". Grandma says she is "a bit proud". Elok has deleted his account and moved to a smaller, sadder galaxy.' },
     bankrupt: { win: false, title: 'Bankrupt', text: 'The bills piled up faster than the money came in. Most startups end this way. Every great founder has a story like this. Try again, and watch those bills!' },
   };
   SC.endRun = function (s, type, payout) {
@@ -752,6 +764,7 @@
     if (type === 'ipo') s.ipos++;
     if (type === 'acquired') s.acquisitions = (s.acquisitions || 0) + 1;
     if (type === 'profitable') s.empires = (s.empires || 0) + 1;
+    if (type === 'legend') { s.legends = (s.legends || 0) + 1; s.finished.gain *= 2; }
     return s.finished;
   };
   /** Cash out early: a quick sale to a small buyer at half your share of the company's value. */
@@ -1093,6 +1106,7 @@
     ['fired', 'You\'re Fired!', 'Let a helper go.', (s) => (s.fired || 0) >= 1],
     ['aliens', 'Close Encounters', 'Hire an Alien Intern.', (s) => (s.owned.alien || 0) >= 1],
     ['dragon', 'Here Be Dragons', 'Hire an Office Dragon.', (s) => (s.owned.dragon || 0) >= 1],
+    ['legend', 'Country, Faith and Fortune', 'Reach the true ending: win everything.', (s) => (s.legends || 0) >= 1],
     ['deed', 'Deed of the Galaxy', 'Beat Elok in the space battle.', (s) => (s.duelWins || 0) >= 1],
     ['miracle', 'A Literal Miracle', 'Get help from above in the space battle.', (s) => (s.miracles || 0) >= 1],
     ['wizard', 'Any Sufficiently Advanced Startup', 'Hire an Office Wizard.', (s) => (s.owned.wizard || 0) >= 1],

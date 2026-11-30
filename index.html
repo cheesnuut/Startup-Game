@@ -140,6 +140,14 @@ body.with-rails #adLeft{border-right:3px solid var(--ink)}body.with-rails #adRig
 .arena.ray::after{content:"";position:absolute;top:30%;left:48%;width:52%;height:22px;background:linear-gradient(90deg,#fff,#fff6c2,#ffd23f);box-shadow:0 0 24px #fff6c2;border-radius:99px;z-index:3;animation:grow .25s ease}
 .duelfaces .elok{position:relative}.duelfaces .elok span{position:absolute;width:60%;right:-30%;top:-18%}
 .duelfaces{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:8px}.duelfaces div{width:84px}.duelfaces svg{width:100%;height:auto}.duelfaces b{font:700 28px Fredoka,sans-serif;color:var(--pink)}
+.tabs.dragging,.tabs.dragging .tab{cursor:grabbing}
+.legendcard{background:linear-gradient(135deg,#fff6cc,#ffe3f1)}.legendcard h3 svg{width:20px;height:20px;vertical-align:-3px}
+.checks{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px}.checks li{padding:4px 8px;border-radius:10px;background:#fff;border:2px solid #d9cfee}
+.checks li.done{border-color:var(--green);background:#e6f9ee}.checks small{display:block;color:var(--muted);font-size:12px}
+.ceremony{background:#1d1450;color:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 12px;margin:8px 0;text-align:left}
+.ceremony .trio{display:flex;justify-content:space-around;gap:6px}.ceremony .trio div{width:28%}.ceremony .trio svg{width:100%;height:auto}
+.ceremony .brave{text-align:center;font:700 18px Fredoka,sans-serif;color:#ffd23f;margin:6px 0}
+.headlines-legend{margin:0;padding-left:18px;font-size:13px}
 .goal-btn{position:absolute;z-index:3;left:12px;top:54px;display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);overflow:hidden;background:#fff;border:3px solid var(--ink);border-radius:99px;padding:4px 12px 4px 8px;font:600 14px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer;isolation:isolate}
 .goal-btn svg{width:20px;height:20px;flex:none}
 .goal-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -255,7 +263,7 @@ table.money tr.sum td{border-bottom:0;font-family:Fredoka,sans-serif;font-size:1
 .panel{display:none;grid-template-rows:auto minmax(0,1fr);min-height:0;background:var(--paper)}
 .world.open .panel{display:grid;animation:grow .5s cubic-bezier(.2,1.4,.4,1)}
 @keyframes grow{from{transform:scale(.9);opacity:0}}
-.tabs{display:flex;gap:6px;padding:18px 10px 0;overflow-x:auto;scrollbar-width:none;border-bottom:3px solid var(--ink);background:var(--soft)}
+.tabs{display:flex;gap:6px;padding:18px 10px 0;overflow-x:auto;scrollbar-width:none;cursor:grab;user-select:none;-webkit-user-select:none;border-bottom:3px solid var(--ink);background:var(--soft)}
 .tab{flex:none;min-height:44px;padding:8px 14px;border:3px solid var(--ink);border-bottom:0;border-radius:14px 14px 0 0;background:#fff;font-family:Fredoka,sans-serif;font-size:16px;position:relative}
 .tab[aria-selected=true]{background:var(--pink);color:#fff}
 .tab .new{position:absolute;top:-9px;right:-6px;background:var(--green);color:#fff;font-size:11px;border:2px solid var(--ink);border-radius:99px;padding:0 6px}
