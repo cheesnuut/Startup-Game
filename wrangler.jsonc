@@ -8,6 +8,9 @@
   "build": { "command": "node scripts/build-site.mjs" },
   "assets": { "directory": "./dist", "binding": "ASSETS" },
   "durable_objects": { "bindings": [{ "name": "HALL", "class_name": "HallOfFame" }] },
+  // Feedback emails go out through Cloudflare Email Routing. The destination address is the FEEDBACK_TO secret
+  // (set in the Cloudflare dashboard, so it never appears in this public repository).
+  "send_email": [{ "name": "FEEDBACK_EMAIL" }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HallOfFame"] }],
   "routes": [
     { "pattern": "howtostartup.party", "custom_domain": true },
