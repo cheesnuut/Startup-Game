@@ -5,6 +5,8 @@
   "name": "how-to-startup",
   "main": "worker/index.js",
   "compatibility_date": "2025-06-01",
+  // Keep variables added in the Cloudflare dashboard when GitHub deploys a new version.
+  "keep_vars": true,
   "build": { "command": "node scripts/build-site.mjs" },
   "assets": { "directory": "./dist", "binding": "ASSETS" },
   "durable_objects": { "bindings": [{ "name": "HALL", "class_name": "HallOfFame" }] },
