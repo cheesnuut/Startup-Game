@@ -68,7 +68,7 @@
   // ---------------------------------------------------------------- tutorials (spotlight + Bulby speech bubble)
   const TUT = {
     welcome: [
-      { t: '#bulby', h: 'Hi, I\'m Bulby :bulb:', p: 'I\'m your startup idea! Every tap is you working on me: thinking it through, sketching, asking people what they think. Good ideas make money, so each tap earns a little.' },
+      { t: '#bulby', h: 'Hi, I\'m Bulby :bulb:', p: 'I\'m your startup idea! Every tap is you working on me: thinking it through, sketching, asking people what they think. Good ideas make money, so each tap earns a little. Tap me, or anywhere in the office!' },
       { t: '#ideaTag', h: 'How strong is your idea?', p: 'This shows what I look like and how much each tap of work earns. Later, AI plans can upgrade me onto a laptop and bigger computers, so your work goes further.' },
       { t: '#goalBtn', h: 'Your goal :flag:', p: 'Grow from your bedroom into a giant company, then win: get bought, go public, or become a Profitable Empire. This shows your next step. Tap it any time to see how close you are. Now go on, tap tap tap!' },
     ],
@@ -656,7 +656,12 @@
   }
 
   // ---------------------------------------------------------------- input
-  $('bulby').addEventListener('pointerdown', (e) => { e.preventDefault(); tap(e.clientX, e.clientY); });
+  // Tap anywhere in the office to work on your idea; buttons and badges on top keep their own job.
+  const NOT_A_TAP = 'button:not(#bulby), a, input, #golden, #buffs, #alertBtn, .idea-tag';
+  $('stage').addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || e.target.closest(NOT_A_TAP)) return;
+    e.preventDefault(); tap(e.clientX, e.clientY);
+  });
   $('bulby').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const r = $('bulby').getBoundingClientRect(); tap(r.left + r.width / 2, r.top + r.height / 3); }
   });
@@ -1135,7 +1140,7 @@
     renderIdea(false);
     $('menuBtn').innerHTML = ic('gear');
     $('autoFinger').innerHTML = ic('pointer');
-    $('tapHint').innerHTML = `Tap to work on your idea ${ic('pointer')}`;
+    $('tapHint').innerHTML = `Tap anywhere to work on your idea ${ic('pointer')}`;
     $('coName').textContent = S.name;
     renderStage(true); renderTabs(); if ($('world').classList.contains('open')) renderPanel(true);
     liveUpdate();
