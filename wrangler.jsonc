@@ -2,7 +2,7 @@
 // `npm run build` copies just the game into dist/, which Cloudflare serves as the website at howtostartup.party.
 // worker/index.js handles /api/hall (the Hall of Fame); scores are stored in a Durable Object's built-in SQLite.
 {
-  "name": "how-to-startup",
+  "name": "startup-game",
   "main": "worker/index.js",
   "compatibility_date": "2025-06-01",
   // Keep variables added in the Cloudflare dashboard when GitHub deploys a new version.
