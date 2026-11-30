@@ -12,7 +12,8 @@ test('the Learn guides build into real pages with working links', () => {
   const pages = new Set(['/', '/learn/', '/privacy', '/classic/', ...guides.map((g) => `/learn/${g.slug}`)]);
   for (const g of guides) {
     const words = g.body.split(/\s+/).length;
-    assert.ok(words >= 450, `${g.slug} has real substance (${words} words)`);
+    assert.ok(words >= 150 && words <= 450, `${g.slug} is substantial but short (${words} words)`);
+    assert.ok(g.html.includes('class="pic"'), `${g.slug} has an illustration`);
     const html = readFileSync(`${out}/learn/${g.slug}.html`, 'utf8');
     assert.ok(html.includes(`<link rel="canonical" href="https://howtostartup.party/learn/${g.slug}">`));
     assert.ok(!/claude|anthropic/i.test(html));

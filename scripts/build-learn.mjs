@@ -1,6 +1,30 @@
 // Turns content/learn/*.md into plain, fast, crawlable pages at /learn/..., plus a guide index, sitemap.xml and robots.txt.
 // The markdown is a small, safe subset: ## headings, paragraphs, - and 1. lists, **bold**, *italic*, [links](/url) and *notes*.
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+// Illustrations reuse the game's own doodle art (js/clicker-art.js draws everything as SVG).
+globalThis.window = globalThis;
+const require = createRequire(import.meta.url);
+require('../js/clicker-core.js'); require('../js/clicker-art.js');
+const ART = globalThis.ART;
+/** 'bulby', 'idea:5', 'mom', 'cfo', 'jesus', 'investor:shark', 'real:cafe', 'icon:piggy' or any hire id like 'granny'. */
+function character(name) {
+  const [kind, id] = name.split(':');
+  const fn = id == null ? (kind === 'bulby' ? ART.bulby : ART[kind] && typeof ART[kind] === 'function' ? ART[kind] : ART.sprite[kind])
+    : kind === 'idea' ? ART.idea[Number(id)] : kind === 'investor' ? ART.investor[id] : kind === 'real' ? ART.real[id] : kind === 'icon' ? ART.icon[id] : null;
+  if (typeof fn !== 'function') throw new Error(`Unknown character "${name}"`);
+  return fn();
+}
+/** [[pic scene=garage chars=granny,robot | Caption]] -> an illustrated figure. */
+function picture(spec) {
+  const m = /^\[\[pic scene=(\w+) chars=([\w:,]+) \| (.+)\]\]$/.exec(spec.trim());
+  if (!m) throw new Error(`Bad picture: ${spec}`);
+  const [, scene, chars, caption] = m;
+  if (!ART.scene[scene]) throw new Error(`Unknown scene "${scene}"`);
+  const people = chars.split(',').map((c) => `<span class="${/^(bulby|idea:)/.test(c) ? 'big' : ''}">${character(c)}</span>`).join('');
+  return `<figure class="pic"><div class="stagepic"><div class="bg">${ART.scene[scene]()}</div><div class="chars">${people}</div></div><figcaption>${inline(caption)}</figcaption></figure>`;
+}
 
 const SITE = 'https://howtostartup.party';
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -16,6 +40,7 @@ function markdown(src) {
   for (const raw of src.split('\n')) {
     const line = raw.trimEnd();
     let m;
+    if (line.startsWith('[[pic ')) { flushPara(); flushList(); out.push(picture(line)); continue; }
     if (!line.trim()) { flushPara(); flushList(); continue; }
     if ((m = /^(#{2,3}) (.+)$/.exec(line))) { flushPara(); flushList(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); continue; }
     if ((m = /^- (.+)$/.exec(line))) { flushPara(); if (!list || list.tag !== 'ul') { flushList(); list = { tag: 'ul', items: [] }; } list.items.push(m[1]); continue; }
@@ -32,7 +57,7 @@ function readGuides(dir) {
     const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text);
     if (!m) throw new Error(`${f}: missing front matter`);
     const meta = Object.fromEntries(m[1].split('\n').map((l) => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
-    for (const k of ['title', 'short', 'description', 'game']) if (!meta[k]) throw new Error(`${f}: missing ${k}`);
+    for (const k of ['title', 'short', 'description', 'game', 'icon']) if (!meta[k]) throw new Error(`${f}: missing ${k}`);
     const body = m[2].trim();
     return { ...meta, slug: f.replace(/^\d+-/, '').replace(/\.md$/, ''), body, html: markdown(body), minutes: Math.max(2, Math.round(body.split(/\s+/).length / 200)) };
   });
@@ -64,8 +89,17 @@ ul,ol{padding-left:24px}li{margin:4px 0}
 .nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin:18px 0}
 .nav a{flex:1 1 240px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 14px;text-decoration:none;color:var(--ink);box-shadow:0 3px 0 var(--ink);font-size:16px}
 .nav small{display:block;color:var(--muted);font-size:13px}
+.pic{margin:18px 0}
+.stagepic{position:relative;height:200px;border:3px solid var(--ink);border-radius:16px;overflow:hidden;background:#fff}
+.stagepic .bg{position:absolute;inset:0}.stagepic .bg svg{width:100%;height:100%;display:block}
+.stagepic .chars{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;align-items:flex-end;gap:6px;padding:0 8px}
+.stagepic .chars span{width:72px;flex:none}.stagepic .chars span.big{width:104px}
+.stagepic .chars svg{width:100%;height:auto;display:block}
+.pic figcaption{font-size:15px;color:var(--muted);text-align:center;margin-top:6px;line-height:1.4}
+@media (max-width:600px){.stagepic{height:170px}.stagepic .chars span{width:56px}.stagepic .chars span.big{width:84px}}
 .guides{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
 .guides a{display:block;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:12px 16px;text-decoration:none;color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.guides a{display:grid;grid-template-columns:56px 1fr;column-gap:12px;align-items:center}.guides .gi{grid-row:span 2;width:56px}.guides .gi svg{width:100%;height:auto;display:block}
 .guides b{font-family:Fredoka,system-ui,sans-serif;font-size:19px}.guides span{display:block;color:var(--muted);font-size:15px;line-height:1.45;margin-top:2px}
 footer{max-width:760px;margin:0 auto 30px;padding:0 14px;font-size:14px;color:#1d3b4d;text-align:center}
 footer a{color:#1d3b4d}
@@ -124,7 +158,7 @@ ${nav}`;
 <h1>Learn how to start a startup</h1>
 <p class="lede">Short, plain-English guides for anyone curious about starting a business. No jargon, no hype: just the steps real founders take, from finding an idea to hiring a team.</p>
 <p>Start at the top and work down, or jump to whatever you need. Each guide takes a few minutes to read.</p>
-<ol class="guides">${guides.map((g) => `<li><a href="/learn/${g.slug}"><b>${esc(g.short)}</b><span>${esc(g.description)}</span></a></li>`).join('')}</ol>
+<ol class="guides">${guides.map((g) => `<li><a href="/learn/${g.slug}">${g.icon ? `<i class="gi">${character(g.icon)}</i>` : ''}<b>${esc(g.short)}</b><span>${esc(g.description)}</span></a></li>`).join('')}</ol>
 <div class="game"><b>Want to practise first?</b> How to Startup is a free, silly game where you grow a pretend company from your bedroom to the moon. It's a fun way to feel how bills, hiring, investors and growth fit together. <a href="/">Play the game</a></div>
 </div>`;
   writeFileSync(`${out}/learn/index.html`, page({ title: 'Learn how to start a startup · How to Startup', description: 'Free plain-English guides to starting a startup: finding an idea, talking to customers, building a first version, money, registering, first customers, raising money and hiring.', path: '/learn/', body: index }));
