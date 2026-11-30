@@ -24,7 +24,7 @@
     for (const r of rails) { r.hidden = false; unit(r.querySelector('.adslot'), cfg.sideSlot, 160, 600); }
     document.body.classList.add('with-rails'); any = true;
   }
-  if (!any) return;
+  if (!any || document.querySelector('script[src*="adsbygoogle.js"]')) return; // the page already loads Google's script in <head>
   const s = document.createElement('script');
   s.async = true; s.crossOrigin = 'anonymous';
   s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(cfg.client)}`;

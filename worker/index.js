@@ -63,6 +63,16 @@ export class HallOfFame extends DurableObject {
   /** Up to `n` stored messages that haven't been emailed yet (oldest first). */
   unsent(n) { return this.sql.exec('SELECT * FROM feedback WHERE emailed = 0 ORDER BY id LIMIT ?', n).toArray(); }
   markEmailed(id) { this.sql.exec('UPDATE feedback SET emailed = 1 WHERE id = ?', id); }
+  /** Last email outcome, so problems can be diagnosed without reading Cloudflare logs. */
+  setEmailStatus(text) {
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    this.sql.exec('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', 'email', `${new Date().toISOString()} ${text}`.slice(0, 400));
+  }
+  emailStatus() {
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+    const last = this.sql.exec('SELECT value FROM meta WHERE key = ?', 'email').toArray()[0];
+    return { waiting: this.sql.exec('SELECT COUNT(*) AS n FROM feedback WHERE emailed = 0').one().n, last: last ? last.value : 'no email attempted yet' };
+  }
 
   top(limit) {
     const rows = this.sql.exec('SELECT player, company, ending, payout, days, at FROM scores ORDER BY payout DESC, at ASC LIMIT ?', limit).toArray();
@@ -111,7 +121,14 @@ async function feedback(request, env) {
         await env.FEEDBACK_EMAIL.send(new EmailMessage(FEEDBACK_FROM, env.FEEDBACK_TO, raw));
         await store.markEmailed(row.id);
       }
-    } catch (err) { console.log('feedback email failed (kept in storage):', String(err && err.message || err)); }
+      await store.setEmailStatus('sent OK');
+    } catch (err) {
+      const msg = String(err && err.message || err);
+      console.log('feedback email failed (kept in storage):', msg);
+      await store.setEmailStatus(`failed: ${msg}`);
+    }
+  } else {
+    await store.setEmailStatus(`not sent: ${!env.FEEDBACK_EMAIL ? 'email sender binding missing' : 'FEEDBACK_TO secret missing'}`);
   }
   return json({ ok: true });
 }
@@ -124,6 +141,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/feedback') return feedback(request, env);
+    if (url.pathname === '/api/feedback/status') {
+      // Safe to show: only whether things are configured, never the address itself.
+      const st = await env.HALL.get(env.HALL.idFromName('hall-of-fame')).emailStatus();
+      return json({ emailSender: !!env.FEEDBACK_EMAIL, destinationSecret: !!env.FEEDBACK_TO, waitingToSend: st.waiting, lastAttempt: st.last });
+    }
     if (url.pathname !== '/api/hall') return url.pathname.startsWith('/api/') ? json({ error: 'Not found.' }, 404) : env.ASSETS.fetch(request);
     const hall = env.HALL.get(env.HALL.idFromName('hall-of-fame'));
     if (request.method === 'GET') return json(await hall.top(LIST_SIZE));
