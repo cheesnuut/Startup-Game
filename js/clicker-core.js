@@ -337,6 +337,7 @@
     m *= Math.pow(SC.MOVE_PERK, SC.stageIdx(s)); // bigger offices
     if (SC.office(s) >= 4) m *= 1.5;   // President
     if (SC.office(s) >= 5) m *= 2;     // Galactic Chancellor
+    if (s.legendCrowned) m *= SC.LEGEND_MULT; // you won everything
     m *= 1 + s.smartMoney * 0.1;       // advice from good investors
     if (s.mom.repaid) m *= 1.1;        // Mom's thank-you cookies
     return m;
@@ -681,12 +682,15 @@
   // ------------------------------------------------------------------ the true ending: win your country, a religion and the business
   SC.LEGEND_BONUS = 3;   // a legendary exit is valued at 3x your share
   SC.legendChecks = (s) => [
-    { id: 'country', label: 'Your country', how: 'Be President (or higher) in Politics', done: SC.office(s) >= 4 },
-    { id: 'religion', label: 'A religion', how: 'Get saved by a miracle in the space battle, or found the Church of Bulby', done: (s.miracles || 0) > 0 || s.upgrades.includes('real_church') },
     { id: 'business', label: 'The business', how: 'Own Galactic HQ', done: SC.stageIdx(s) >= 7 },
+    { id: 'religion', label: 'A religion', how: 'Get saved by a miracle in the space battle, or found the Church of Bulby', done: (s.miracles || 0) > 0 || s.upgrades.includes('real_church') },
+    { id: 'country', label: 'Your country', how: `Be President (or higher) with 100% approval${s.pol && s.pol.entered ? ` (now ${Math.round(s.pol.approval)}%)` : ''}`, done: SC.office(s) >= 4 && (s.pol || {}).approval >= 100 },
   ];
   SC.legendReady = (s) => !s.finished && SC.legendChecks(s).every((c) => c.done);
-  SC.claimLegend = (s) => (SC.legendReady(s) ? SC.endRun(s, 'legend', SC.valuation(s) * s.ownership / 100 * SC.LEGEND_BONUS) : null);
+  /** Winning everything doesn't have to end the game: you're crowned a Legend (a lasting bonus) and can retire whenever you like. */
+  SC.LEGEND_MULT = 1.5;
+  SC.crownLegend = (s) => { if (s.legendCrowned || !SC.legendReady(s)) return false; s.legendCrowned = true; s.legends = (s.legends || 0) + 1; return true; };
+  SC.claimLegend = (s) => (!s.finished && (s.legendCrowned || SC.legendReady(s)) ? SC.endRun(s, 'legend', SC.valuation(s) * s.ownership / 100 * SC.LEGEND_BONUS) : null);
   SC.acceptAcquisition = function (s) { if (!s.acqOffer) return null; const o = s.acqOffer; s.acqOffer = null; return SC.endRun(s, 'acquired', o.price * s.ownership / 100); };
   SC.declineAcquisition = function (s) { s.acqOffer = null; s.acqCooldown = s.dayIndex + 8; };
   SC.negotiateAcquisition = function (s, rng) {
@@ -762,7 +766,7 @@
     acquired: { win: true, title: 'Acquired!', text: 'A bigger company bought your startup. You signed a lot of papers, cried a little, and bought Mom a house.' },
     ipo: { win: true, title: 'You went public!', text: 'You rang the bell at the stock exchange. Now strangers can buy a piece of your company, and your grandma checks the stock price every 5 minutes.' },
     retired: { win: true, title: 'Cashed out early', text: 'You sold to a small local buyer who paid fast but only paid half. You bought a boat. A small one. It\'s called "Pivot".' },
-    legend: { win: true, title: 'You Won Everything', text: 'Country: you\'re the President. Religion: you were personally rescued by a miracle in space (or you started your own, which the lawyers say also counts). Business: you own a galaxy. Historians are calling it "a lot". Grandma says she is "a bit proud". Elok has deleted his account and moved to a smaller, sadder galaxy.' },
+    legend: { win: true, title: 'You Won Everything', text: 'Country: you\'re the President, and literally everyone approves. Religion: you were personally rescued by a miracle in space (or you started your own, which the lawyers say also counts). Business: you own a galaxy. Historians are calling it "a lot". Grandma says she is "a bit proud". Elok has deleted his account and moved to a smaller, sadder galaxy.' },
     bankrupt: { win: false, title: 'Bankrupt', text: 'The bills piled up faster than the money came in. Most startups end this way. Every great founder has a story like this. Try again, and watch those bills!' },
   };
   SC.endRun = function (s, type, payout) {
@@ -774,7 +778,7 @@
     if (type === 'ipo') s.ipos++;
     if (type === 'acquired') s.acquisitions = (s.acquisitions || 0) + 1;
     if (type === 'profitable') s.empires = (s.empires || 0) + 1;
-    if (type === 'legend') { s.legends = (s.legends || 0) + 1; s.finished.gain *= 2; }
+    if (type === 'legend') { if (!s.legendCrowned) s.legends = (s.legends || 0) + 1; s.finished.gain *= 2; }
     return s.finished;
   };
   /** Cash out early: a quick sale to a small buyer at half your share of the company's value. */

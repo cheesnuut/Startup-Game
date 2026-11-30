@@ -453,15 +453,22 @@ test('Galactic HQ needs a space battle against Elok first, with Grandma and a mi
 test('the true ending needs your country, a religion and the business', () => {
   const s = SC.newState(); s.earned = 3e15; s.owned.dragon = 5;
   assert.ok(!SC.legendReady(s) && SC.claimLegend(s) === null);
-  s.pol = { office: 4, approval: 60, entered: true, cds: {} };
-  s.stage = 7; assert.ok(!SC.legendReady(s), 'still needs a religion');
+  s.pol = { office: 4, approval: 99, entered: true, cds: {} };
+  s.stage = 7; s.upgrades.push('real_church');
+  assert.ok(!SC.legendReady(s), 'the country needs 100% approval');
+  s.pol.approval = 100; s.upgrades.pop(); assert.ok(!SC.legendReady(s), 'still needs a religion');
   s.upgrades.push('real_church'); assert.ok(SC.legendReady(s), 'founding the Church of Bulby counts');
+  const g0 = SC.globalMult(s);
+  assert.ok(SC.crownLegend(s) && s.legendCrowned && !s.finished, 'winning everything does not end the game');
+  assert.ok(Math.abs(SC.globalMult(s) - g0 * SC.LEGEND_MULT) < 1e-9, 'Legends earn more as they keep playing');
+  assert.equal(SC.crownLegend(s), false, 'crowned once');
+  s.pol.approval = 70; assert.ok(!SC.legendReady(s), 'approval can slip later...');
   const share = SC.valuation(s) * s.ownership / 100;
-  const f = SC.claimLegend(s);
+  const f = SC.claimLegend(s); assert.ok(f, '...but a crowned Legend can still retire as one');
   assert.equal(f.type, 'legend'); assert.equal(f.payout, share * SC.LEGEND_BONUS);
   assert.ok(f.gain >= 2 && f.gain % 2 === 0, 'double Fame stars');
-  SC.checkAchievements(s); assert.ok(s.achievements.includes('legend'));
-  const t = SC.newState(); t.pol = { office: 5 }; t.stage = 7; t.miracles = 1; assert.ok(SC.legendReady(t), 'a miracle counts too');
+  SC.checkAchievements(s); assert.ok(s.achievements.includes('legend')); assert.equal(s.legends, 1, 'counted once, not twice');
+  const t = SC.newState(); t.pol = { office: 5, approval: 100 }; t.stage = 7; t.miracles = 1; assert.ok(SC.legendReady(t), 'a miracle counts too');
   const church = SC.UPGRADES.find((u) => u.id === 'real_church');
   const early = SC.newState(); early.earned = 1e16; early.stage = 6; assert.ok(!church.req(early), 'the church needs Galactic HQ');
 });

@@ -578,7 +578,7 @@
       if (al && !a) { a = document.createElement('button'); a.id = 'alertBtn'; a.className = 'alert'; a.dataset.act = 'problem'; $('stage').appendChild(a); }
       if (a) { if (al) { a.innerHTML = al; a.dataset.act = S.ousted ? 'ousted' : 'problem'; } else a.remove(); }
     }
-    const own = `Day ${SC.day(S)} · You own ${Math.round(S.ownership)}%${S.stars ? ` · ${ic('star')} ${S.stars}` : ''}`;
+    const own = `${S.legendCrowned ? '👑 Legend · ' : ''}Day ${SC.day(S)} · You own ${Math.round(S.ownership)}%${S.stars ? ` · ${ic('star')} ${S.stars}` : ''}`;
     if (own !== ownerHtml) { ownerHtml = own; $('owner').innerHTML = own; }
     const lvl = SC.ideaLevel(S), tag = `${ic(lvl >= 5 ? 'office' : lvl ? 'laptop' : 'bulb')} ${SC.IDEA_FORMS[lvl].name} · ${fmt(SC.clickValue(S, t))} per tap`;
     if (tag !== ideaTagHtml) { ideaTagHtml = tag; $('ideaTag').innerHTML = tag; }
@@ -719,6 +719,7 @@
     if (!S.unlocked.trophies && S.achievements.length >= 4) { S.unlocked.trophies = true; renderPanel(true); queueTut('trophies'); }
     const t = now();
     if (S.unlocked.golden && t > nextGolden && !goldenEl) { spawnGolden(!S.tutorials.includes('golden')); nextGolden = t + rnd(60, 160) / SC.goldenSpeed(S); }
+    if (!S.legendCrowned && SC.legendReady(S) && !busy()) legendCeremony();
     if (S.unlocked.hurdles && t > nextHurdle && !busy()) showHurdle();
     if (S.unlocked.scandal && !S.ousted && t > nextOuster && !busy()) {
       nextOuster = t + rnd(900, 1500) / (S.pol && S.pol.office ? 2 : 1);
@@ -858,6 +859,7 @@
       case 'ipo': ipoModal(); break;
       case 'goal': AUD.play('click'); goalModal(); break;
       case 'legendAsk': legendAsk(); break;
+      case 'legendShow': legendCeremony(); break;
       case 'legendYes': { const f = SC.claimLegend(S); if (f) { closeModal(true); save(); showEnding(f); } break; }
       case 'fbType': fbType = el.dataset.v; document.querySelectorAll('[data-act=fbType]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === fbType))); AUD.play('click'); break;
       case 'fbSend': sendFeedback(); break;
@@ -1066,15 +1068,40 @@
   function legendCard() {
     const checks = SC.legendChecks(S), ready = SC.legendReady(S);
     return `<div class="winpath legendcard ${ready ? 'ready' : ''}"><h3>${ic('star')} The true ending: win everything</h3>
-      <p>Going public is nice. But a true legend wins <b>their country, a religion and the business</b>, all in one lifetime.</p>
+      <p>Going public is nice. But a true legend wins <b>the business, a religion and their country</b>, all in one lifetime. You can keep playing afterwards.</p>
       <ul class="checks">${checks.map((c) => `<li class="${c.done ? 'done' : ''}"><b>${c.done ? '✓' : '○'} ${esc(c.label)}</b><small>${esc(c.how)}</small></li>`).join('')}</ul>
-      ${ready ? `<button class="btn sun" data-act="legendAsk">${ic('star')} Claim the true ending</button>` : `<small>${checks.filter((c) => c.done).length} of 3 done</small>`}</div>`;
+      ${S.legendCrowned ? `<small><b>👑 You won everything.</b> You're playing on as a Legend (everyone ×${SC.LEGEND_MULT}). Retire whenever you like.</small><button class="btn sun" data-act="legendAsk">${ic('star')} Retire as a Legend</button>`
+        : ready ? `<button class="btn sun" data-act="legendShow">${ic('star')} Claim the true ending</button>` : `<small>${checks.filter((c) => c.done).length} of 3 done</small>`}</div>`;
+  }
+  /** The true ending ceremony: three wins, then keep playing or retire. */
+  function legendCeremony() {
+    if (!S.legendCrowned && !SC.legendReady(S)) return;
+    SC.crownLegend(S); save();
+    AUD.play('fanfare'); setTimeout(() => AUD.play('bell'), 700); confetti(160);
+    const religionByMiracle = (S.miracles || 0) > 0;
+    const card = (icon, art, what, how) => `<div class="win3"><div class="win3art">${art}</div><b>${icon} ${what}</b><small>${how}</small></div>`;
+    openModal(`<p class="gametitle">THE TRUE ENDING</p><h2>You won everything</h2>
+      <div class="win3row">
+        ${card('🏢', ART.idea[SC.ideaLevel(S)](), 'Business', `${esc(S.name)} owns a whole galaxy`)}
+        ${card('⛪', religionByMiracle ? ART.jesus() : ART.real.church(), 'Religion', religionByMiracle ? 'Personally saved by a miracle, in space' : 'Founded the Church of Bulby')}
+        ${card('🏛', ART.podium(), 'Country', `${esc(SC.OFFICES[Math.max(4, SC.office(S))].name)}, with 100% approval`)}
+      </div>
+      <div class="ceremony"><p class="brave">"Ladies and gentlemen... the founder." <i>(slow clap)</i></p>
+        <ul class="headlines-legend"><li>FOUNDER WINS BUSINESS, RELIGION AND COUNTRY IN ONE AFTERNOON. Experts: "Is that allowed?" Lawyers: "Technically, yes."</li>
+        <li>100% APPROVAL RATING CONFIRMED. Pollsters checked three times. Even Elok's mom voted for you.</li>
+        <li>Nation's grandmas declare a national cookie day in the founder's honour. Attendance: mandatory.</li>
+        <li>Elok reportedly "fine", "totally fine", and "not crying, it's space dust".</li></ul></div>
+      <p>You've reached the <b>true ending</b>, and the game keeps going. You're now a <b>Legend</b>: a crown, and everyone earns <b>×${SC.LEGEND_MULT}</b> from now on.</p>
+      <p class="tip">${ic('flag')} Whenever you're ready, you can <b>retire as a Legend</b> from the goal screen (the 🚩 goal button): a ×${SC.LEGEND_BONUS} payout, double Fame stars and a WON EVERYTHING badge in the Hall of Fame.</p>
+      <div class="btns"><button class="btn pink" data-act="close">👑 Keep playing as a Legend</button></div>`);
+    modal.querySelector('.modal').classList.add('ending');
+    renderTabs(); liveUpdate();
   }
   function legendAsk() {
-    if (!SC.legendReady(S)) return;
+    if (!S.legendCrowned && !SC.legendReady(S)) return;
     AUD.play('fanfare');
-    openModal(`<div class="art">${ART.idea[SC.ideaLevel(S)]()}</div><h2>Claim the true ending?</h2>
-      <p>You're the President, you've got a miracle (or a church), and you own a galaxy. There is genuinely nothing left to win.</p>
+    openModal(`<div class="art">${ART.idea[SC.ideaLevel(S)]()}</div><h2>Retire as a Legend?</h2>
+      <p>You won the business, a religion and your country. Retiring ends this company with the biggest payout in the game. (Or close this and keep playing.)</p>
       <table class="money"><tr><td>Your share is worth</td><td>${fmt(SC.valuation(S) * S.ownership / 100)}</td></tr><tr class="sum"><td>Legendary exit (×${SC.LEGEND_BONUS})</td><td class="plus">${fmt(SC.valuation(S) * S.ownership / 100 * SC.LEGEND_BONUS)}</td></tr></table>
       <p>This ends the game with <b>double Fame stars</b> and a very special badge in the Hall of Fame.</p>
       <div class="btns"><button class="btn sun" data-act="legendYes">${ic('star')} Win everything</button><button class="btn white" data-act="close">Not yet</button></div>`);
