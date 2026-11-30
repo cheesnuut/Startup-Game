@@ -457,3 +457,13 @@ test('the true ending needs your country, a religion and the business', () => {
   const church = SC.UPGRADES.find((u) => u.id === 'real_church');
   const early = SC.newState(); early.earned = 1e16; early.stage = 6; assert.ok(!church.req(early), 'the church needs Galactic HQ');
 });
+
+test('autoclickers you buy once keep tapping forever and stack with the rented ones', () => {
+  const s = SC.newState(); s.owned.granny = 5; s.earned = 2e5; s.cash = 1e6;
+  assert.ok(SC.availableUpgrades(s).some((u) => u.id === 'autofinger'));
+  SC.buyUpgrade(s, 'autofinger'); assert.equal(SC.autoRate(s), 2);
+  for (let i = 0; i < 300; i++) SC.tick(s, 1, i); assert.equal(SC.autoRate(s), 2, 'still tapping much later');
+  s.earned = 1e9; assert.ok(SC.availableUpgrades(s).some((u) => u.id === 'autohand'), 'each one leads to the next');
+  s.cash = 1e10; SC.buyUpgrade(s, 'autohand'); assert.equal(SC.autoRate(s), 7);
+  SC.runCampaign(s, 'robotfinger', () => 0); assert.equal(SC.autoRate(s), 7 + SC.CAMPAIGNS.robotfinger[1], 'rented ones add on top');
+});

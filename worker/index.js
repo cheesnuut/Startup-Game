@@ -39,6 +39,8 @@ export class HallOfFame extends DurableObject {
       payout REAL NOT NULL, days INTEGER NOT NULL, earned REAL NOT NULL, at INTEGER NOT NULL)`);
     this.sql.exec('CREATE INDEX IF NOT EXISTS scores_payout ON scores (payout DESC)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS visitors (key TEXT PRIMARY KEY, at INTEGER NOT NULL)');
+    // One-off clean-up: remove the entry that was added by hand for a player who later submitted their own.
+    this.sql.exec("DELETE FROM scores WHERE run_id LIKE 'manual-kkb-%'");
     // Feedback is kept here too, so nothing is lost if email isn't set up yet. No IP or visitor id is stored with it.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS feedback (
       id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, type TEXT NOT NULL, message TEXT NOT NULL,

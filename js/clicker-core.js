@@ -166,6 +166,11 @@
     U.push({ id: 'real_' + key, real: true, art: key, name, cost, kind, mult, desc, tip,
       req: (s) => s.earned >= cost * 0.5 && (kind !== 'pitch' || !!s.unlocked.invest) && (key !== 'church' || SC.stageIdx(s) >= 7) });
   }
+  // Autoclickers you keep forever (the campaigns are the rent-a-robot versions). Rates stack.
+  U.push({ id: 'autofinger', name: 'Buy Your Own Robot Finger', desc: 'Taps Bulby for you 2 times a second, forever. It\'s yours now. It has a name (Gary).', cost: 3e5, kind: 'auto', rate: 2, req: (s) => s.earned >= 1.5e5 });
+  U.push({ id: 'autohand', name: 'Upgrade to a Robot Hand', desc: 'Five fingers, way more tapping: +5 taps a second, forever. It waves at visitors.', cost: 3e8, kind: 'auto', rate: 5, req: (s) => s.upgrades.includes('autofinger') && s.earned >= 1.5e8 });
+  U.push({ id: 'autofarm', name: 'Own a Click Farm', desc: '+15 taps a second, forever. 200 phones on a shelf, and Dave now works for you full-time.', cost: 3e11, kind: 'auto', rate: 15, req: (s) => s.upgrades.includes('autohand') && s.earned >= 1.5e11 });
+  U.push({ id: 'autoarmy', name: 'Robot Tapping Army', desc: '+40 taps a second, forever. They march in, tap in perfect rhythm and never ask for a raise.', cost: 3e14, kind: 'auto', rate: 40, req: (s) => s.upgrades.includes('autofarm') && s.earned >= 1.5e14 });
   U.push({ id: 'bookkeeper', name: 'Hire a Bookkeeper', desc: 'Pays your bills automatically on their due date (when you have the cash). No more late interest!', cost: 6000, kind: 'autopay', req: (s) => !!s.unlocked.bills });
   U.push({ id: 'cookies', name: 'Grandma\'s Cookie Breaks', desc: 'Everyone +10%. Morale is up, waistlines are up.', cost: 80000, kind: 'all', mult: 1.1, req: (s) => (s.owned.granny || 0) >= 10 });
   U.push({ id: 'dog', name: 'Office Dog', desc: 'Everyone +10%. His name is Mr. Biscuits and he is the CFO now.', cost: 300000, kind: 'all', mult: 1.1, req: (s) => SC.totalOwned(s) >= 40 });
@@ -342,7 +347,7 @@
   SC.tapPct = (s) => (s.upgrades.includes('hustle') ? 0.02 : 0) + SC.UPGRADES.filter((u) => u.tapPct && s.upgrades.includes(u.id)).reduce((t, u) => t + u.tapPct, 0);
   /** Taps per second from autoclickers that are running right now. */
   SC.autoRate = function (s) {
-    let r = 0; const t = s.gameTime || 0;
+    let r = SC.UPGRADES.filter((u) => u.kind === 'auto' && s.upgrades.includes(u.id)).reduce((t, u) => t + u.rate, 0); const t = s.gameTime || 0;
     for (const [key, c] of Object.entries(s.campaigns || {})) { const C = SC.CAMPAIGNS[key]; if (C && C[0] === 'auto' && c.until && t < c.until) r += C[1]; }
     return r;
   };
