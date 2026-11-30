@@ -3,7 +3,7 @@ title: Setting up the business: registering, banking and taxes
 short: Setting up the business: registering, banking, taxes
 description: When and how to make a startup official, in plain English.
 icon: real:patent
-game: In the game's classic mode, you register your company and open a business account at a pretend bank before you can launch, because that's how it works in real life too.
+game: In the game, bills for rent, your team and 10% tax start arriving once you move into the garage, and paying late costs you, just like in real life.
 ---
 Your project becomes a real business when you start charging customers, signing contracts, hiring or taking investment. Rules differ by country, so check your government's official business website.
 

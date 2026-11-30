@@ -141,6 +141,8 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Classic mode was retired: send old links to the game.
+    if (url.pathname === '/classic' || url.pathname.startsWith('/classic/')) return Response.redirect(url.origin + '/', 301);
     if (url.pathname === '/api/feedback') return feedback(request, env);
     if (url.pathname === '/api/feedback/status') {
       // Safe to show: only whether things are configured, never the address itself.

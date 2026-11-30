@@ -1340,7 +1340,7 @@
       <h3>${ic('book')} Learn how real startups work</h3>
       <p class="hint" style="text-align:left">Short, plain-English guides to starting a real business. No jargon, no fluff.</p>
       <ul class="learnlist">${GUIDES.map(([slug, title]) => `<li><a href="learn/${slug}">${esc(title)}</a></li>`).join('')}</ul>
-      <div class="menulist"><a href="learn/">${ic('book')} All guides</a><a href="classic/">${ic('scroll')} Classic mode (detailed simulator)</a><a href="privacy">${ic('detective')} Privacy policy</a></div>`);
+      <div class="menulist"><a href="learn/">${ic('book')} All guides</a><a href="privacy">${ic('detective')} Privacy policy</a></div>`);
     modal.querySelector('.modal').classList.add('menu');
   }
   function settings() {

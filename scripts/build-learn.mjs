@@ -162,7 +162,7 @@ ${nav}`;
 <div class="game"><b>Want to practise first?</b> How to Startup is a free, silly game where you grow a pretend company from your bedroom to the moon. It's a fun way to feel how bills, hiring, investors and growth fit together. <a href="/">Play the game</a></div>
 </div>`;
   writeFileSync(`${out}/learn/index.html`, page({ title: 'Learn how to start a startup · How to Startup', description: 'Free plain-English guides to starting a startup: finding an idea, talking to customers, building a first version, money, registering, first customers, raising money and hiring.', path: '/learn/', body: index }));
-  const urls = ['/', '/learn/', ...guides.map((g) => `/learn/${g.slug}`), '/classic/', '/privacy'];
+  const urls = ['/', '/learn/', ...guides.map((g) => `/learn/${g.slug}`), '/privacy'];
   writeFileSync(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
   writeFileSync(`${out}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
   return guides;

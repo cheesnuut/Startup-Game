@@ -4,7 +4,7 @@ import { rmSync, mkdirSync, cpSync, existsSync } from 'node:fs';
 import { buildLearn } from './build-learn.mjs';
 
 const out = 'dist';
-const include = ['index.html', 'privacy.html', 'ads.txt', 'js', 'og.jpg', 'apple-touch-icon.png', 'icon.svg', 'classic/index.html', 'classic/js', 'classic/css'];
+const include = ['index.html', 'privacy.html', 'ads.txt', 'js', 'og.jpg', 'apple-touch-icon.png', 'icon.svg'];
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const p of include) {

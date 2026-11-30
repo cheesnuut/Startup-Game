@@ -31,56 +31,11 @@
 
 Play: open `index.html` in a browser (no install).
 
-## Classic mode
-The original detailed simulator (PlayBank with KYC, transfers and OTP codes, cap tables, an AI co-founder) lives in [`classic/`](classic/). Open `classic/index.html`.
-
----
-
-## 🚀 Founder Mode (classic)
-
-**Build any startup you can dream of, in a realistic mock world.** Validate an idea, register the company, open a business account at a mock bank, build with AI agents, launch, fundraise, and survive the hurdles real founders face, with an AI co-founder coaching you the whole way.
-
-> 🧪 Everything is simulated. **PlayBank** is a fictional bank: no real money moves, and you should never enter real banking details.
-
-## Play
-
-No install and no build step:
-
-```bash
-# simplest: open index.html in a browser
-# or serve it locally
-python3 -m http.server 8000   # then open http://localhost:8000
-```
-
-Progress autosaves in your browser. It also works as a static site (for example, GitHub Pages).
-
-## What's inside
-
-- **6-stage quest line**: 💡 Spark → 📋 Paperwork → 🛠️ Build → 🚀 Launch → 📈 Traction → 🏙️ Scale
-- **Any idea**: describe it in plain words; it maps to one of 8 business models (SaaS, consumer, marketplace, D2C, fintech, healthtech, hardware, AI tools), each with realistic economics
-- **🏦 PlayBank mock wallet**: personal vs business accounts, KYC account opening, standard vs wire transfers, one-time codes, pending/held funds, bills with late fees and collections, B2B invoices that pay late, card payouts, a company card that declines, and fraud attempts
-- **🤖 AI agents**: subscribe to coding, growth, support, sales, finance, legal, research, and fundraising agents. They need human oversight, or they cause incidents.
-- **🔥 30+ realistic hurdles**: co-founder breakups, cloud bill explosions, processor freezes, leaked keys, trademark threats, burnout, funding winters, pulled term sheets, and more. Each one unlocks a **Founder Lesson**.
-- **📈 Fundraising**: friends & family, angels, accelerator, seed, Series A, with real dilution math, option pools, due diligence, and negotiation
-- **🧠 AI co-founder**: a built-in coach that reads your whole company and gives prioritised advice, with no account or key needed
-- XP, levels, 17 achievements, a lesson codex, monthly investor updates, and multiple endings
-
-See **[docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)** for the full flow, systems, and balance notes.
-
 ## Develop
 
 ```bash
-npm test   # Node 18+: runs the clicker tests and the classic simulator tests
+npm test   # Node 18+: runs the game, guide and server tests
 ```
-
-| File | Purpose |
-|---|---|
-| `classic/js/data.js` | Backgrounds, archetypes, actions, agents, hires, investors, lessons, achievements, and the hurdle deck |
-| `classic/js/bank.js` | PlayBank: accounts, KYC, transfers, OTP, holds, bills, invoices, statements |
-| `classic/js/engine.js` | Game state, actions, monthly simulation, fundraising, events, endings (pure, no DOM) |
-| `classic/js/advisor.js` | AI co-founder: a rules engine that reads the game state and gives advice |
-| `classic/js/charts.js` | Dependency-free SVG sparklines, meters, and segmented bars |
-| `classic/js/ui.js` | Rendering, modals, onboarding, and bank flows |
 
 ### Learn guides
 `content/learn/*.md` are plain-English guides to starting a real startup. `scripts/build-learn.mjs` turns them into fast, crawlable pages at `/learn/...` during `npm run build`, with an index, `sitemap.xml` and `robots.txt`. They're linked from the in-game ☰ menu. Add a guide by adding a numbered `.md` file with the same front matter (and add it to `GUIDES` in `js/clicker-ui.js`; a test checks both stay in sync).

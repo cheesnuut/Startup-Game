@@ -9,7 +9,7 @@ test('the Learn guides build into real pages with working links', () => {
   const out = mkdtempSync(`${tmpdir()}/learn-`);
   const guides = buildLearn(out);
   assert.ok(guides.length >= 8, 'at least eight guides');
-  const pages = new Set(['/', '/learn/', '/privacy', '/classic/', ...guides.map((g) => `/learn/${g.slug}`)]);
+  const pages = new Set(['/', '/learn/', '/privacy', ...guides.map((g) => `/learn/${g.slug}`)]);
   for (const g of guides) {
     const words = g.body.split(/\s+/).length;
     assert.ok(words >= 150 && words <= 450, `${g.slug} is substantial but short (${words} words)`);
