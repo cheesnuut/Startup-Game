@@ -8,7 +8,7 @@
   const fmt = SC.fmt;
   const KEY = 'startup-clicker-v1';
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const TABS = [['shop', 'person', 'Hire'], ['boosts', 'bolt', 'Boosts'], ['bills', 'bill', 'Bills'], ['bank', 'piggy', 'Piggy Bank'], ['invest', 'shark', 'Investors'], ['politics', 'podium', 'Politics'], ['trophies', 'trophy', 'Trophies']];
+  const TABS = [['shop', 'person', 'Hire'], ['boosts', 'bolt', 'Boosts'], ['bills', 'bill', 'Bills'], ['bank', 'piggy', 'Piggy Bank'], ['invest', 'shark', 'Investors'], ['politics', 'podium', 'Politics'], ['feedback', 'mail', 'Feedback'], ['trophies', 'trophy', 'Trophies']];
   const PLACE_ICON = ['bed', 'car', 'plant', 'office', 'city', 'moon', 'mars', 'galaxy'];
 
   let S = null, tab = 'shop', last = 0, acc = { fast: 0, sec: 0, save: 0, news: 0 }, paneSig = '', crewSig = '', stageShown = -1, newsI = 0;
@@ -211,7 +211,7 @@
   }
 
   // ---------------------------------------------------------------- panel
-  function tabOpen(id) { return id === 'trophies' ? !!S.unlocked.trophies : !!S.unlocked[id]; }
+  function tabOpen(id) { return id === 'trophies' ? !!S.unlocked.trophies : id === 'feedback' ? !!S.unlocked.shop : !!S.unlocked[id]; }
   function renderTabs() {
     const open = TABS.filter(([id]) => tabOpen(id));
     $('world').classList.toggle('open', open.length > 0);
@@ -234,14 +234,16 @@
       tab === 'bills' ? `${S.dayIndex}|${S.bills.map((b) => b.id + (b.paid ? 'p' : '') + Math.round(b.amount)).join()}` : S.bills.filter((b) => !b.paid).length].join('|');
   }
   function renderPanel(force) {
-    const sig = signature();
+    // The feedback form is typed into, so never redraw it underneath the player (that would wipe the text and close the keyboard).
+    if (tab === 'feedback' && $('fbForm') && paneSig === 'feedback') { renderTabs(); return; }
+    const sig = tab === 'feedback' ? 'feedback' : signature();
     if (!force && sig === paneSig) return;
     paneSig = sig;
     if (!S.visited.includes(tab)) S.visited.push(tab);
     if (tab === 'bills' && S.billsAlarm) S.billsAlarm = false;
     renderTabs();
     const pane = $('pane'); const keep = pane.scrollTop;
-    pane.innerHTML = ({ shop: viewShop, boosts: viewBoosts, bills: viewBills, bank: viewBank, invest: viewInvest, politics: viewPolitics, trophies: viewTrophies }[tab] || viewShop)();
+    pane.innerHTML = ({ shop: viewShop, boosts: viewBoosts, bills: viewBills, bank: viewBank, invest: viewInvest, politics: viewPolitics, feedback: viewFeedback, trophies: viewTrophies }[tab] || viewShop)();
     pane.scrollTop = keep;
     liveUpdate();
   }
@@ -277,6 +279,38 @@
     return `<p>Each earns <b>${fmt(e.perDay)} a day</b> · costs ${fmt(e.upkeepDay)} a day in ${SC.UPKEEP_WHAT[id]}, plus ${Math.round(SC.taxRate(S) * 100)}% tax</p>
       <p class="econ"><b class="plus">+${fmt(e.profitDay)} profit a day</b> each, after costs · ${back} · ${hire}</p>`;
   }
+  // ---------------------------------------------------------------- feedback (sent anonymously to the game's maker)
+  let fbType = 'idea', fbSending = false;
+  function feedbackForm() {
+    const types = [['bug', 'eek', 'Bug'], ['idea', 'bulb', 'Idea'], ['love', 'heart', 'Love it'], ['other', 'scroll', 'Other']];
+    return `<div id="fbForm" class="fbform"><h3>${ic('mail')} Tell us what you think</h3>
+      <p class="hint">Found a bug? Got an idea? Just want to say hi? It goes straight to the person who makes this game. <b>It's anonymous</b> unless you add your email.</p>
+      <div class="fbtypes" role="group" aria-label="Type of feedback">${types.map(([id, icon, name]) => `<button class="chip" data-act="fbType" data-v="${id}" aria-pressed="${fbType === id}">${ic(icon)} ${name}</button>`).join('')}</div>
+      <textarea id="fbMsg" maxlength="2000" rows="5" placeholder="What's on your mind?" aria-label="Your feedback"></textarea>
+      <label class="fbcheck"><input type="checkbox" id="fbStats" checked> Include my game progress (helps with bugs, no personal info)</label>
+      <input id="fbContact" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="Your email (optional, only if you want a reply)" aria-label="Your email, optional">
+      <div class="btns"><button class="btn pink" data-act="fbSend">${ic('mail')} Send feedback</button></div>
+      <p class="hint" id="fbOut" role="status"></p>
+      <p class="hint">How we handle it: <a href="privacy">privacy policy</a>.</p></div>`;
+  }
+  function viewFeedback() { return feedbackForm(); }
+  async function sendFeedback() {
+    const msgEl = $('fbMsg'), out = $('fbOut'); if (!msgEl || fbSending) return;
+    const message = msgEl.value.trim(), contact = ($('fbContact').value || '').trim();
+    if (message.length < 3) { out.textContent = 'Write a little more first.'; msgEl.focus(); return; }
+    if (location.protocol === 'file:') { out.textContent = 'Feedback only works on howtostartup.party.'; return; }
+    const stats = $('fbStats').checked ? { Place: SC.STAGES[SC.stageIdx(S)].name, Day: SC.day(S), Earned: fmt(S.earned), 'Per second': fmt(SC.cps(S, now())), Helpers: SC.totalOwned(S), Bulby: SC.IDEA_FORMS[SC.ideaLevel(S)].name, Politics: SC.office(S) ? SC.OFFICES[SC.office(S)].name : 'no', Device: window.innerWidth < 760 ? 'phone' : 'computer' } : null;
+    fbSending = true; out.textContent = 'Sending…';
+    try {
+      const r = await fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: fbType, message, contact, stats }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { out.textContent = d.error || 'Something went wrong. Try again in a minute.'; return; }
+      msgEl.value = ''; out.innerHTML = `${ic('heart')} Sent! Thank you, it really helps.`;
+      AUD.play('kaching'); toast(':heart: Feedback sent. Thank you!');
+    } catch (err) { out.textContent = 'Couldn\'t send it. Check your connection and try again.'; }
+    finally { fbSending = false; }
+  }
+
   // ---------------------------------------------------------------- politics
   function viewPolitics() {
     const p = SC.polState(S), office = SC.office(S), t = S.gameTime || 0, nx = SC.nextOffice(S), odds = Math.round(SC.approvalOdds(S) * 100);
@@ -735,6 +769,12 @@
       }
       case 'ipo': ipoModal(); break;
       case 'goal': AUD.play('click'); goalModal(); break;
+      case 'fbType': fbType = el.dataset.v; document.querySelectorAll('[data-act=fbType]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === fbType))); AUD.play('click'); break;
+      case 'fbSend': sendFeedback(); break;
+      case 'fbOpen':
+        if (S.unlocked.shop) { closeModal(true); tab = 'feedback'; renderPanel(true); $('pane').scrollTop = 0; setTimeout(() => $('fbMsg') && $('fbMsg').focus({ preventScroll: true }), 100); }
+        else { openModal(`${feedbackForm()}<div class="btns"><button class="btn white" data-act="close">Back to the game</button></div>`); }
+        break;
       case 'settings': settings(); break;
       case 'move': moveModal(); if (tut && tut.id === 'move') endTutStep(); break;
       case 'moveYes': { const m = SC.moveUp(S); if (m) { closeModal(true); renderStage(); renderTabs(); renderPanel(true); liveUpdate(); save(); } break; }
@@ -1107,6 +1147,7 @@
         <button data-act="goal">${ic('flag')} How to win</button>
         <button data-act="hall">${ic('trophy')} Hall of Fame</button>
         <button data-act="settings">${ic('gear')} Settings and sound</button>
+        <button data-act="fbOpen">${ic('mail')} Send feedback</button>
       </div>
       <h3>${ic('book')} Learn how real startups work</h3>
       <p class="hint" style="text-align:left">Short, plain-English guides to starting a real business. No jargon, no fluff.</p>
