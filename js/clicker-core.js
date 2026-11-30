@@ -77,6 +77,8 @@
     ['competition', 'Win a Startup Competition', 2e6, 'click', 2, 'Taps ×2. You beat 40 teams and got a giant novelty cheque that doesn\'t fit in your car.', 'Pitch competitions and accelerators give money, mentors and credibility. Apply to lots of them.'],
     ['news', 'Get Featured in the News', 1e7, 'all', 1.12, 'Everyone +12%. They spelled your name wrong, but nobody cares.', 'Journalists want a story, not an ad. Pitch something surprising: a number, a trend, a human angle.'],
     ['conference', 'Speak at a Big Conference', 1e8, 'all', 1.12, 'Everyone +12%. You said "um" 61 times. The crowd still loved it.', 'Speaking makes you look like the expert. Start at small local events and work your way up.'],
+    ['robotfinger', 'Borrow a Robot Finger', 2500, 'click', 1.1, 'Taps Bulby for you 8 times a second, for a day. It is a tiny robot finger on a stick. It never gets tired. It never blinks.', 'Automate the boring, repetitive parts of your work so you have time for the parts only you can do.'],
+    ['clickfarm', 'Rent a Click Farm', 2e8, 'click', 1.1, 'Taps Bulby for you 30 times a second, for a day. 200 phones on a shelf, all tapping. The landlord has questions.', 'Automation makes what already works bigger. Automating a bad process just makes mistakes faster.'],
     ['hackathon', 'Host a Hackathon', 3e5, 'click', 1.5, 'Taps ×4 for a day. 48 hours, 300 pizzas and one genuinely good idea.', 'Hackathons find talent and ideas fast. Give people a real problem and good snacks.'],
     ['patent', 'File a Patent', 7e5, 'all', 1.1, 'Everyone +10%. 47 pages of legal words that mean "a lightbulb, but sad". Approved!', 'Patents and trademarks protect what makes you different, but they cost time and money. Protect your name first.'],
     ['producthunt', 'Launch on Product Hunt', 3e6, 'all', 1.1, 'Instant cash. You were #1 Product of the Day! (There were four products that day.)', 'Launch sites give you a burst of early users. Have a simple sign-up ready and reply to every comment.'],
@@ -109,6 +111,8 @@
     competition: [0.4, 'You came 4th out of 40. The prize was only for the top 3. So close!'],
     news: [0.5, 'The journalist ran the story, but next to "local dog learns skateboarding". The dog won.'],
     conference: [0.65, 'Your slides didn\'t load, so you did interpretive dance. Mixed reviews.'],
+    robotfinger: [0.85, 'The robot finger tapped the wrong app and ordered 40 pizzas.'],
+    clickfarm: [0.7, 'The click farm was one guy called Dave with 200 phones. Dave got tired.'],
     hackathon: [0.7, 'Everyone built a crypto app. Nobody slept. Nothing works.'],
     patent: [0.6, 'The patent office said your idea looks "a lot like a lightbulb". Fair.'],
     producthunt: [0.55, 'You launched on the same day as a celebrity\'s toaster app. Buried.'],
@@ -125,7 +129,7 @@
     martians: [0.5, 'The Martians said they will "circle back". They meant orbit.'],
     superbowl: [0.55, 'Your ad aired during a bathroom break. Nobody saw it. Super expensive nap.'],
   };
-  SC.realChance = (s, key) => Math.min(0.95, SC.REAL_ODDS[key][0] + 0.15 * ((s.realFails || {})[key] || 0));
+  SC.realChance = (s, key) => Math.max(0.05, Math.min(0.95, SC.REAL_ODDS[key][0] + 0.15 * ((s.realFails || {})[key] || 0) + SC.approvalOdds(s)));
   // Two kinds of real-life moves:
   //  - milestones: done once, permanent boost (you only build your first website once)
   //  - campaigns: marketing wears off, so they give a temporary boost, then need a cooldown before you run them again
@@ -137,6 +141,8 @@
     social: ['golden', 2, 2, 4, 0.08],
     samples: ['all', 1.4, 1, 5, 0.15],
     cold: ['cash', 0.5, 0, 6, 0.12],
+    robotfinger: ['auto', 8, 1, 3, 0.05],
+    clickfarm: ['auto', 30, 1, 5, 0.12],
     hackathon: ['click', 4, 1, 4, 0.06],
     producthunt: ['cash', 1, 0, 6, 0.15],
     popup: ['all', 1.5, 2, 6, 0.2],
@@ -182,7 +188,25 @@
     { id: 'mars', name: 'Mars Colony', at: 1e13 },
     { id: 'galaxy', name: 'Galactic HQ', at: 1e15 },
   ];
-  SC.stageIdx = (s) => { let i = 0; SC.STAGES.forEach((st, k) => { if (s.earned >= st.at) i = k; }); return i; };
+  /** The biggest place your earnings would allow (used to place older saves, and to know when a move is ready). */
+  SC.stageReached = (s) => { let i = 0; SC.STAGES.forEach((st, k) => { if (s.earned >= st.at) i = k; }); return i; };
+  /** The place you actually live in: you move by choice, paying a deposit. */
+  SC.stageIdx = (s) => Math.max(0, Math.min(SC.STAGES.length - 1, s.stage || 0));
+  SC.MOVE_PERK = 1.05;                           // more space: everyone earns +5% per move
+  SC.moveDeposit = (k) => SC.STAGES[k].at * 0.1;
+  SC.nextMove = function (s) {
+    const k = SC.stageIdx(s) + 1; if (k >= SC.STAGES.length) return null;
+    return { k, stage: SC.STAGES[k], deposit: SC.moveDeposit(k), ready: s.earned >= SC.STAGES[k].at, rent: SC.RENT[k], rentNow: SC.RENT[k - 1] };
+  };
+  SC.moveUp = function (s) {
+    const m = SC.nextMove(s);
+    if (!m || !m.ready || s.cash < m.deposit) return null;
+    s.cash -= m.deposit; s.stage = m.k;
+    SC.log(s, `Moved to ${m.stage.name} (deposit)`, -m.deposit);
+    return m;
+  };
+  /** Saves from before you could choose when to move keep the place they had reached. */
+  SC.migrateStage = (s, raw) => { if (raw && raw.stage == null) s.stage = SC.stageReached(s); return s; };
 
   // ------------------------------------------------------------------ features that unlock as you play
   SC.FEATURES = [
@@ -196,6 +220,8 @@
     { id: 'problems', when: (s) => SC.totalOwned(s) >= 3 && s.earned >= 700 },
     { id: 'ipo', when: (s) => s.earned >= SC.IPO_AT },
     { id: 'hype', when: (s) => s.earned >= 20000 },
+    { id: 'scandal', when: (s) => s.earned >= 1e7 },
+    { id: 'politics', when: (s) => s.earned >= SC.POLITICS_AT },
   ];
 
   /** A random id for one company's run, so the Hall of Fame can't list the same run twice. */
@@ -208,7 +234,7 @@
       gameTime: 0, dayIndex: 0, campaigns: {}, campaignWins: 0, dayEarned0: 0, days: [], bills: [], billSeq: 1, accrue: { rent: 0, team: 0, tax: 0 }, billsStart: null, profitStreak: 0, inbox: [], acqCooldown: 0, finished: null,
       mom: { borrowed: false, amount: 0, repaid: false, at: 0, nags: 0 },
       stars: 0, ipos: 0, buffs: [], goldens: 0, hurdles: 0, scams: 0,
-      log: [], lastSeen: 0, buyQty: 1, created: 0, runId: SC.makeRunId(), look: { scene: 'auto', sky: 'day' }, maxStage: 0,
+      log: [], lastSeen: 0, buyQty: 1, created: 0, runId: SC.makeRunId(), stage: 0, look: { scene: 'auto', sky: 'day' }, maxStage: 0,
     };
   };
 
@@ -245,6 +271,9 @@
   SC.globalMult = function (s) {
     let m = SC.UPGRADES.filter((u) => u.kind === 'all' && s.upgrades.includes(u.id)).reduce((a, u) => a * u.mult, 1);
     m *= 1 + s.stars * 0.02;           // fame from previous IPOs
+    m *= Math.pow(SC.MOVE_PERK, SC.stageIdx(s)); // bigger offices
+    if (SC.office(s) >= 4) m *= 1.5;   // President
+    if (SC.office(s) >= 5) m *= 2;     // Galactic Chancellor
     m *= 1 + s.smartMoney * 0.1;       // advice from good investors
     if (s.mom.repaid) m *= 1.1;        // Mom's thank-you cookies
     return m;
@@ -255,14 +284,21 @@
   SC.leanMult = (s) => realMult(s, 'lean');     // a real CFO trims team costs   // bigger investor offers
   SC.hireCps = (s, id) => (s.problem && s.problem.id === id ? 0 : 1) * (s.owned[id] || 0) * SC.hire(id).cps * SC.hireMult(s, id) * SC.globalMult(s);
   SC.baseCps = (s) => SC.HIRES.reduce((t, h) => t + SC.hireCps(s, h.id), 0);
-  SC.cps = (s, now) => SC.baseCps(s) * SC.buffMult(s, now, 'cps') * SC.campaignMult(s, 'all');
+  SC.cps = (s, now) => SC.baseCps(s) * SC.buffMult(s, now, 'cps') * SC.campaignMult(s, 'all') * (s.ousted ? SC.OUST.mult : 1);
   /** Share of per-second money each tap also earns (Hustle Culture, Founder Mode, Bulby's corporate forms...). */
   SC.tapPct = (s) => (s.upgrades.includes('hustle') ? 0.02 : 0) + SC.UPGRADES.filter((u) => u.tapPct && s.upgrades.includes(u.id)).reduce((t, u) => t + u.tapPct, 0);
-  SC.clickValue = function (s, now) {
+  /** Taps per second from autoclickers that are running right now. */
+  SC.autoRate = function (s) {
+    let r = 0; const t = s.gameTime || 0;
+    for (const [key, c] of Object.entries(s.campaigns || {})) { const C = SC.CAMPAIGNS[key]; if (C && C[0] === 'auto' && c.until && t < c.until) r += C[1]; }
+    return r;
+  };
+  SC.AUTO_PCT_SHARE = 0.25; // robot taps only get a quarter of the "share of per-second money" that your own taps do
+  SC.clickValue = function (s, now, auto) {
     const m = SC.UPGRADES.filter((u) => u.kind === 'click' && s.upgrades.includes(u.id)).reduce((a, u) => a * u.mult, 1) * SC.campaignMult(s, 'click');
     let v = 1 * m * (1 + s.stars * 0.02);
-    v += SC.baseCps(s) * SC.tapPct(s);
-    return v * SC.buffMult(s, now, 'click');
+    v += SC.baseCps(s) * SC.tapPct(s) * (auto ? SC.AUTO_PCT_SHARE : 1);
+    return v * SC.buffMult(s, now, 'click') * (s.ousted ? SC.OUST.mult : 1);
   };
 
   function earn(s, n) { if (!(n > 0)) return; s.cash += n; s.earned += n; s.allTime += n; }
@@ -273,6 +309,8 @@
   SC.tick = function (s, dt, now) {
     if (s.finished) return;
     earn(s, SC.cps(s, now) * dt);
+    const ar = SC.autoRate(s);
+    if (ar > 0) { earn(s, SC.clickValue(s, now, true) * ar * dt); s.autoTaps = (s.autoTaps || 0) + ar * dt; }
     if (s.problem) { const l = Math.min(s.cash, s.problem.bleed * dt); s.cash -= l; s.problem.lost += l; }
     s.buffs = activeBuffs(s, now);
     SC.hypeDecay(s, dt, now);
@@ -352,7 +390,7 @@
   SC.hireEcon = function (s, id) {
     const h = SC.hire(id), m = SC.hireMult(s, id), perSec = h.cps * m * SC.globalMult(s);
     const perDay = perSec * SC.DAY, upkeepDay = s.unlocked.bills ? h.cps * SC.UPKEEP[id] * Math.sqrt(m) * SC.DAY * SC.leanMult(s) : 0;
-    const taxDay = s.unlocked.bills ? perDay * SC.TAX : 0;
+    const taxDay = s.unlocked.bills ? perDay * SC.taxRate(s) : 0;
     return { perSec, perDay, upkeepDay, taxDay, profitDay: perDay - upkeepDay - taxDay };
   };
   /** A hire is visible once you're close to affording it or already own one; the next one shows as a mystery. */
@@ -482,8 +520,8 @@
   SC.costs = function (s) {
     // better-trained staff cost more too (their pay grows more slowly than their output)
     const team = SC.HIRES.reduce((t, h) => t + (s.owned[h.id] || 0) * h.cps * SC.UPKEEP[h.id] * Math.sqrt(SC.hireMult(s, h.id)) * SC.DAY, 0) * SC.leanMult(s);
-    const rent = SC.RENT[SC.stageIdx(s)];
-    const tax = SC.incomePerDay(s) * SC.TAX;
+    const rent = SC.RENT[SC.stageIdx(s)] * (SC.office(s) >= 1 ? 0.75 : 1);
+    const tax = SC.incomePerDay(s) * SC.taxRate(s);
     return { rent, team, tax, total: rent + team + tax };
   };
   SC.incomePerDay = (s) => SC.baseCps(s) * SC.DAY;
@@ -491,14 +529,16 @@
   SC.overdueDays = (s, b) => Math.max(0, SC.day(s) - b.due);
 
   SC.newDay = function (s, now) {
+    SC.polDay(s);
     const income = s.earned - (s.dayEarned0 || 0);
     s.dayEarned0 = s.earned;
     if (!s.unlocked.bills) return;
     if (s.billsStart == null) s.billsStart = s.dayIndex - 1;
     const c = SC.costs(s);
-    s.days.push({ day: s.dayIndex, income, costs: c.rent + c.team + income * SC.TAX }); if (s.days.length > 30) s.days.shift();
-    s.accrue.rent += c.rent; s.accrue.team += c.team; s.accrue.tax = (s.accrue.tax || 0) + income * SC.TAX;
-    const realCosts = c.rent + c.team + income * SC.TAX;
+    const taxNow = income * SC.taxRate(s);
+    s.days.push({ day: s.dayIndex, income, costs: c.rent + c.team + taxNow }); if (s.days.length > 30) s.days.shift();
+    s.accrue.rent += c.rent; s.accrue.team += c.team; s.accrue.tax = (s.accrue.tax || 0) + taxNow;
+    const realCosts = c.rent + c.team + taxNow;
     const day = SC.day(s);
     // late interest on anything overdue
     for (const b of s.bills) if (!b.paid && day > b.due) { const add = b.amount * SC.LATE_RATE; b.amount += add; b.interest += add; if (day - b.due === 1) s.inbox.push({ type: 'overdue', id: b.id }); if (day - b.due === 10) s.inbox.push({ type: 'final', id: b.id }); }
@@ -508,7 +548,7 @@
       const from = day - SC.BILL_EVERY, to = day - 1;
       if (s.accrue.rent >= 1) fresh.push({ name: `Rent: ${SC.STAGES[SC.stageIdx(s)].name}`, kind: 'rent', amount: s.accrue.rent });
       if (s.accrue.team >= 1) fresh.push({ name: 'Team costs', kind: 'team', amount: s.accrue.team });
-      if (s.accrue.tax >= 1) fresh.push({ name: 'Taxes (10% of income)', kind: 'tax', amount: s.accrue.tax });
+      if (s.accrue.tax >= 1) fresh.push({ name: 'Taxes on income', kind: 'tax', amount: s.accrue.tax });
       for (const f of fresh) s.bills.push({ id: 'B' + s.billSeq++, ...f, amount: Math.ceil(f.amount), interest: 0, issued: day, due: day + SC.BILL_DUE, period: `days ${Math.max(1, from)}–${to}`, paid: false });
       s.accrue = { rent: 0, team: 0, tax: 0 };
       if (fresh.length) s.inbox.push({ type: 'bills', total: fresh.reduce((t, f) => t + Math.ceil(f.amount), 0) });
@@ -533,30 +573,32 @@
   SC.IPO_AT = 1e9;   // you can go public (also Skyscraper HQ)
   SC.PROFIT_DAYS = 10;
   SC.ROADMAP = [
-    { at: 0, label: 'Your Bedroom', icon: 'bed' },
-    { at: 1000, label: 'The Garage', icon: 'car' },
-    { at: 1e5, label: 'Co-working Space', icon: 'plant' },
-    { at: 1e7, label: 'A Real Office', icon: 'office' },
+    { at: 0, label: 'Your Bedroom', icon: 'bed', stage: 0 },
+    { at: 1000, label: 'The Garage', icon: 'car', stage: 1 },
+    { at: 1e5, label: 'Co-working Space', icon: 'plant', stage: 2 },
+    { at: 1e7, label: 'A Real Office', icon: 'office', stage: 3 },
     { at: 5e7, label: 'Buyers notice you', icon: 'handshake' },
-    { at: 1e9, label: 'Skyscraper HQ', icon: 'city' },
-    { at: 1e11, label: 'Moon Base', icon: 'moon' },
-    { at: 1e13, label: 'Mars Colony', icon: 'mars' },
-    { at: 1e15, label: 'Galactic HQ', icon: 'galaxy' },
+    { at: 1e9, label: 'Skyscraper HQ', icon: 'city', stage: 4 },
+    { at: 1e11, label: 'Moon Base', icon: 'moon', stage: 5 },
+    { at: 1e13, label: 'Mars Colony', icon: 'mars', stage: 6 },
+    { at: 1e15, label: 'Galactic HQ', icon: 'galaxy', stage: 7 },
   ];
   /** The very next thing to aim for, with progress from the previous step (0..1). */
+  /** A place counts once you've moved in; other steps once you've earned enough. */
+  SC.roadDone = (s, r) => (r.stage != null ? SC.stageIdx(s) >= r.stage : s.earned >= r.at);
   SC.nextGoal = function (s) {
     const R = SC.ROADMAP;
     for (let i = 1; i < R.length; i++) {
-      if (s.earned < R[i].at) {
-        const prev = R[i - 1].at;
-        return { i, label: R[i].label, target: R[i].at, pct: Math.max(0, Math.min(1, (s.earned - prev) / (R[i].at - prev))) };
+      if (!SC.roadDone(s, R[i])) {
+        const prev = R[i - 1].at, canMove = R[i].stage != null && s.earned >= R[i].at;
+        return { i, label: canMove ? `Move to ${R[i].label}` : R[i].label, target: R[i].at, move: canMove, pct: Math.max(0, Math.min(1, (s.earned - prev) / (R[i].at - prev))) };
       }
     }
     return { i: R.length, label: 'Choose how to win', target: 0, pct: 1, done: true };
   };
   /** The three ways to win, with how close you are. */
   SC.winPaths = function (s) {
-    const streak = s.profitStreak || 0, big = s.earned >= SC.IPO_AT;
+    const streak = s.profitStreak || 0, big = s.earned >= SC.IPO_AT, tower = SC.stageIdx(s) >= 4;
     return [
       { id: 'acquired', title: 'Get bought', how: `Earn ${SC.fmt(SC.ACQ_AT)} in total. Big companies then start making offers. Say yes to one and you win.`,
         pct: Math.min(1, s.earned / SC.ACQ_AT), ready: !!s.acqOffer,
@@ -564,9 +606,9 @@
       { id: 'ipo', title: 'Go public (IPO)', how: `Earn ${SC.fmt(SC.IPO_AT)} in total. Then ring the bell at the stock exchange and you win.`,
         pct: Math.min(1, s.earned / SC.IPO_AT), ready: big,
         status: big ? 'Ready! Ring the bell whenever you like.' : `${SC.fmt(s.earned)} of ${SC.fmt(SC.IPO_AT)}` },
-      { id: 'profitable', title: 'Profitable Empire', how: `Reach Skyscraper HQ (${SC.fmt(SC.IPO_AT)}), then earn more than you spend for ${SC.PROFIT_DAYS} days in a row with no late bills.`,
-        pct: big ? 0.5 + 0.5 * Math.min(1, streak / SC.PROFIT_DAYS) : 0.5 * Math.min(1, s.earned / SC.IPO_AT), ready: big && streak >= SC.PROFIT_DAYS,
-        status: big ? `Profit streak: ${Math.min(streak, SC.PROFIT_DAYS)} of ${SC.PROFIT_DAYS} days` : `Step 1: ${SC.fmt(s.earned)} of ${SC.fmt(SC.IPO_AT)}` },
+      { id: 'profitable', title: 'Profitable Empire', how: `Move into Skyscraper HQ (from ${SC.fmt(SC.IPO_AT)} earned), then earn more than you spend for ${SC.PROFIT_DAYS} days in a row with no late bills.`,
+        pct: tower ? 0.5 + 0.5 * Math.min(1, streak / SC.PROFIT_DAYS) : 0.5 * Math.min(1, s.earned / SC.IPO_AT), ready: tower && streak >= SC.PROFIT_DAYS,
+        status: tower ? `Profit streak: ${Math.min(streak, SC.PROFIT_DAYS)} of ${SC.PROFIT_DAYS} days` : big ? 'Step 1: move into Skyscraper HQ' : `Step 1: ${SC.fmt(s.earned)} of ${SC.fmt(SC.IPO_AT)}` },
     ];
   };
 
@@ -579,7 +621,7 @@
     s.acqOffer = null; s.acqCooldown = s.dayIndex + 8; return false;
   };
   // ------------------------------------------------------------------ repeatable campaigns
-  SC.campaignCost = (s, key) => Math.max(SC.move(key)[2], Math.ceil(SC.incomePerDay(s) * SC.CAMPAIGNS[key][4] / 10) * 10);
+  SC.campaignCost = (s, key) => Math.ceil(Math.max(SC.move(key)[2], Math.ceil(SC.incomePerDay(s) * SC.CAMPAIGNS[key][4] / 10) * 10) * (SC.office(s) >= 2 ? 0.75 : 1));
   SC.campaignInfo = function (s, key) {
     const c = (s.campaigns || {})[key] || {}, t = s.gameTime || 0, base = SC.move(key)[2];
     return {
@@ -601,6 +643,7 @@
     if (eff === 'all') return `Everyone earns ×${m} ${len}`;
     if (eff === 'click') return `Taps earn ×${m} ${len}`;
     if (eff === 'golden') return `Viral unicorns show up ${m}× as often ${len}`;
+    if (eff === 'auto') return `Taps Bulby for you ${m} times a second ${len}`;
     return `Instant cash: about ${m >= 1 ? `${m} day${m === 1 ? '' : 's'}` : 'half a day'} of income`;
   };
   SC.runCampaign = function (s, key, rng) {
@@ -675,6 +718,16 @@
   // ------------------------------------------------------------------ hurdles (funny, but real lessons underneath)
   // run(g) mutates state through helpers and returns a result line.
   SC.HURDLES = [
+    { id: 'oldposts', who: 'hype', title: 'The opposition dug up your old posts', text: 'Including one from 2009 that just says "taxes are for nerds". It\'s trending.', min: (s) => SC.office(s) >= 1,
+      choices: [
+        { label: 'Apologise properly', run: (g) => { g.approval(-5); return 'A calm, honest apology. People mostly move on. −5 approval.'; } },
+        { label: 'Say you were hacked', run: (g) => { if (g.chance(0.4)) { g.approval(5); return 'Somehow everyone believed you. +5 approval.'; } g.approval(-20); return 'The "hacker" was clearly you. Nobody believed it. −20 approval.'; } },
+      ], tip: 'Real life tip: everything you post can come back years later. When you get it wrong, own it quickly and honestly.' },
+    { id: 'pothole', who: 'llama', title: 'A pothole has been named after you', text: 'Locals call it "the founder". The Sales Llama fell in it twice.', min: (s) => SC.office(s) >= 1,
+      choices: [
+        { label: 'Fix it with company money', run: (g) => { g.pay(g.secs(120)); g.approval(10); return 'Smooth road, happy voters, grateful llama. +10 approval.'; } },
+        { label: 'Leave it, it\'s character', run: (g) => { g.approval(-10); return 'A local news crew filmed it for a week. −10 approval.'; } },
+      ], tip: 'Real life tip: people judge leaders on small, visible things. Fix the potholes.' },
     { id: 'takeover', who: 'unicorn', title: 'A hostile takeover attempt!', text: 'MegaCorp is quietly buying up your company. Their CEO sent you a fruit basket. It\'s a threat.', min: (s) => s.earned > 1e9,
       choices: [
         { label: 'Fight it with lawyers', run: (g) => { g.pay(g.secs(300)); g.buff('Defended!', 1.5, 60); return 'Your lawyers win. Expensive, but the team is fired up: everything ×1.5 for 60s.'; } },
@@ -779,6 +832,7 @@
       pay: (n) => { const l = Math.min(s.cash, n); SC.spend(s, l); if (l > 1) SC.log(s, h.title, -l); },
       gain: (n) => { earn(s, n); SC.log(s, h.title, n); },
       buff: (label, m, secs) => s.buffs.push({ label, cps: m, until: now + secs }),
+      approval: (n) => SC.addApproval(s, n),
     };
     s.hurdles++;
     return { text: h.choices[i].run(g), tip: h.tip };
@@ -833,6 +887,113 @@
     return { id: p.id, lost: p.lost, tip: SC.PROBLEMS[p.id][4] };
   };
 
+  // ------------------------------------------------------------------ politics: big perks, if the voters like you
+  // Offices stack: each one you reach keeps its perk while you hold it (or a higher office).
+  SC.OFFICES = [
+    { id: 'citizen', name: 'Private citizen' },
+    { id: 'council', name: 'Town Councillor', cost: 2e7, need: 1e8, perk: 'Rent is 25% cheaper. You "know a guy" at the council.' },
+    { id: 'mayor', name: 'Mayor', cost: 5e8, need: 3e9, perk: 'Campaigns cost 25% less. Free billboards all over town.' },
+    { id: 'governor', name: 'Governor', cost: 2e10, need: 1e11, perk: 'Taxes cut in half (10% to 5%).' },
+    { id: 'president', name: 'President', cost: 1e12, need: 5e12, perk: 'Everyone earns ×1.5. The whole country is your customer.' },
+    { id: 'chancellor', name: 'Galactic Chancellor', cost: 4e13, need: 2e14, perk: 'Everyone earns ×2 more. Planets send fruit baskets.' },
+  ];
+  SC.POLITICS_AT = 1e8;
+  SC.RECALL_BELOW = 20;
+  SC.polState = (s) => (s.pol = s.pol || { approval: 50, office: 0, entered: false, nextRun: 0, cds: {}, taxFreeUntil: 0, elections: 0, wins: 0 });
+  SC.office = (s) => (s.pol ? s.pol.office : 0);
+  SC.addApproval = (s, n) => { const p = SC.polState(s); p.approval = Math.max(0, Math.min(100, p.approval + n)); return p.approval; };
+  /** Popular founders get more help: approval nudges the odds of every real-life move (±12.5%). */
+  SC.approvalOdds = (s) => (s.pol && s.pol.entered ? (s.pol.approval - 50) / 400 : 0);
+  SC.taxRate = (s) => SC.TAX * (SC.office(s) >= 3 ? 0.5 : 1) * (s.pol && (s.gameTime || 0) < s.pol.taxFreeUntil ? 0 : 1);
+  SC.electionChance = (s) => Math.max(0.05, Math.min(0.95, SC.polState(s).approval / 100));
+  SC.nextOffice = (s) => SC.OFFICES[SC.office(s) + 1] || null;
+  SC.runForOffice = function (s, rng) {
+    const p = SC.polState(s), o = SC.nextOffice(s), t = s.gameTime || 0;
+    if (!o || s.earned < o.need || s.cash < o.cost || t < p.nextRun) return null;
+    s.cash -= o.cost; p.entered = true; p.elections++;
+    SC.log(s, `Election campaign: ${o.name}`, -o.cost);
+    const chance = SC.electionChance(s);
+    if ((rng || Math.random)() < chance) { p.office++; p.wins++; SC.addApproval(s, -5); return { won: true, office: o, chance }; }
+    SC.addApproval(s, -10); p.nextRun = t + 5 * SC.DAY;
+    return { won: false, office: o, chance };
+  };
+  // Political moves: [id, name, what it does, cost in days of income, cooldown days, minimum office]
+  SC.POL_ACTIONS = [
+    ['babies', 'Kiss Some Babies', 'Usually +6 approval. Babies are unpredictable.', 0.03, 2, 0],
+    ['rally', 'Hold a Rally', '+8 approval, and the crowd fires up your team: everyone ×1.3 for a day.', 0.15, 4, 0],
+    ['debate', 'Debate on Live TV', 'Free. A coin flip: +15 approval, or −15.', 0, 3, 0],
+    ['lobby', 'Lobby for a Tax Loophole', 'No taxes for 2 days. 30% chance a journalist finds out (−25 approval and a fine).', 0.4, 6, 0],
+    ['contract', 'Win a Government Contract', 'Instant cash: about 2 days of income. 25% chance of a "conflict of interest" probe (−20 approval).', 0, 6, 2],
+  ];
+  SC.polActionCost = (s, a) => (a[3] ? Math.max(1000, Math.ceil(SC.incomePerDay(s) * a[3] / 10) * 10) : 0);
+  SC.polActionInfo = function (s, id) {
+    const a = SC.POL_ACTIONS.find((x) => x[0] === id), p = SC.polState(s), t = s.gameTime || 0, ready = !p.cds[id] || t >= p.cds[id];
+    return { a, cost: SC.polActionCost(s, a), ready, readyIn: ready ? 0 : (p.cds[id] - t) / SC.DAY, allowed: SC.office(s) >= a[5] };
+  };
+  SC.polAct = function (s, id, now, rng) {
+    rng = rng || Math.random;
+    const info = SC.polActionInfo(s, id), p = SC.polState(s), t = s.gameTime || 0;
+    if (!info.a || !info.ready || !info.allowed || s.cash < info.cost) return null;
+    s.cash -= info.cost; p.entered = true; p.cds[id] = t + info.a[4] * SC.DAY;
+    if (info.cost) SC.log(s, info.a[1], -info.cost);
+    const r = rng();
+    switch (id) {
+      case 'babies': if (r < 0.8) { SC.addApproval(s, 6); return { good: true, text: 'Adorable photos everywhere. +6 approval.' }; }
+        SC.addApproval(s, -3); return { good: false, text: 'A baby sneezed on you on live TV. You flinched. −3 approval.' };
+      case 'rally': SC.addApproval(s, 8); s.buffs.push({ label: 'Rally crowd! Everyone ×1.3', cps: 1.3, until: now + SC.DAY });
+        return { good: true, text: 'Thousands chanted your company\'s name, slightly wrong. +8 approval, and everyone earns ×1.3 for a day.' };
+      case 'debate': if (r < 0.5) { SC.addApproval(s, 15); return { good: true, text: 'You landed a perfect one-liner. It\'s a meme now. +15 approval.' }; }
+        SC.addApproval(s, -15); return { good: false, text: 'You called the moderator "Mom". Twice. −15 approval.' };
+      case 'lobby': p.taxFreeUntil = t + 2 * SC.DAY;
+        if (r < 0.3) { SC.addApproval(s, -25); const fine = s.cash * 0.1; SC.spend(s, fine); SC.log(s, 'Fine for a sneaky loophole', -fine); return { good: false, text: `You got your 2 tax-free days, but a journalist found out. −25 approval and a ${SC.fmt(fine)} fine.` }; }
+        return { good: true, text: 'Your lobbyist found a loophole. No taxes for 2 days. Nobody noticed (yet).' };
+      case 'contract': { const cash = SC.incomePerDay(s) * 2; earn(s, cash); SC.log(s, 'Government contract', cash);
+        if (r < 0.25) { SC.addApproval(s, -20); return { good: false, text: `You won ${SC.fmt(cash)} of government work, then an investigation into "conflicts of interest" started. −20 approval.` }; }
+        return { good: true, text: `You won ${SC.fmt(cash)} of government work. Building a bridge to nowhere, but a very nice one.` }; }
+    }
+    return null;
+  };
+  /** Once a day: people get bored of politicians, and very unpopular ones get voted out. */
+  SC.polDay = function (s) {
+    const p = s.pol; if (!p || !p.entered) return;
+    if (p.office > 0) SC.addApproval(s, -1.5); else if (p.approval < 50) SC.addApproval(s, 1);
+    if (p.office > 0 && p.approval < SC.RECALL_BELOW) {
+      const lost = SC.OFFICES[p.office]; p.office--; p.approval = 35; p.recalls = (p.recalls || 0) + 1;
+      s.inbox.push({ type: 'recall', office: lost.name });
+    }
+  };
+
+  // ------------------------------------------------------------------ boardroom scandal: you get removed, the CFO takes over
+  // Someone accuses you of something ridiculous, the board panics, and the CFO becomes interim CEO until you win them back.
+  SC.OUST = { mult: 0.5, comeback: 1.5, comebackSecs: 60 };
+  SC.SCANDALS = [
+    ['A former intern', 'expensing 400 kg of llama hay as "consulting"'],
+    ['Your Podcast Bro', 'secretly ordering lunch through a rival\'s app'],
+    ['An anonymous blog', 'using the company jet to fetch Grandma\'s cookies'],
+    ['The Office Dragon', 'hoarding the good stapler'],
+    ['A rival CEO', 'wearing a black turtleneck "too aggressively" at a conference'],
+    ['A very loud stranger online', 'naming the company Wi-Fi after yourself'],
+    ['Influencer Cat', 'calling a meeting that could have been an email. Eleven times'],
+  ];
+  SC.startOuster = function (s, now, rng) {
+    if (s.ousted || s.finished) return null;
+    const [who, what] = SC.SCANDALS[Math.floor((rng || Math.random)() * SC.SCANDALS.length)];
+    s.ousted = { at: now, who, what, cfo: s.upgrades.includes('real_cfo') };
+    s.ousters = (s.ousters || 0) + 1;
+    return s.ousted;
+  };
+  /** Taps needed for the letter to the board: it gets harder to grovel each time. */
+  SC.letterTaps = (s) => Math.min(160, 70 + 20 * Math.max(0, (s.ousters || 1) - 1));
+  /** Calling in favours: about 15 minutes of normal income. */
+  SC.favoursCost = (s) => Math.max(500, Math.round(SC.baseCps(s) * 900));
+  SC.reinstate = function (s, how, now) {
+    if (!s.ousted) return null;
+    if (how === 'pay') { const c = SC.favoursCost(s); if (s.cash < c) return null; s.cash -= c; SC.log(s, 'Called in favours to get your job back', -c); }
+    s.ousted = null; s.comebacks = (s.comebacks || 0) + 1;
+    s.buffs.push({ label: `Comeback CEO! Everyone ×${SC.OUST.comeback}`, cps: SC.OUST.comeback, until: (now || 0) + SC.OUST.comebackSecs });
+    return { how };
+  };
+
   // ------------------------------------------------------------------ achievements
   SC.ACH = [
     ['first', 'Ka-ching!', 'Earn your very first dollar.', (s) => s.allTime >= 1],
@@ -846,10 +1007,13 @@
     ['fired', 'You\'re Fired!', 'Let a helper go.', (s) => (s.fired || 0) >= 1],
     ['aliens', 'Close Encounters', 'Hire an Alien Intern.', (s) => (s.owned.alien || 0) >= 1],
     ['dragon', 'Here Be Dragons', 'Hire an Office Dragon.', (s) => (s.owned.dragon || 0) >= 1],
-    ['mars', 'Beat Elon to Mars', 'Move into the Mars Colony.', (s) => s.earned >= 1e13],
-    ['galaxy', 'Galaxy Brain', 'Open Galactic HQ.', (s) => s.earned >= 1e15],
+    ['mars', 'Beat Elon to Mars', 'Move into the Mars Colony.', (s) => SC.stageIdx(s) >= 6],
+    ['galaxy', 'Galaxy Brain', 'Open Galactic HQ.', (s) => SC.stageIdx(s) >= 7],
     ['hypetrain', 'All Aboard the Hype Train', 'Fill the hype meter.', (s) => ((s.hype || {}).trains || 0) >= 1],
     ['bulbyinc', 'Bulby Means Business', 'Incorporate Bulby.', (s) => s.upgrades.includes('corp1')],
+    ['comeback', 'The Comeback Kid', 'Get your job back as CEO.', (s) => (s.comebacks || 0) >= 1],
+    ['elected', 'Vote for Me!', 'Win an election.', (s) => ((s.pol || {}).wins || 0) >= 1],
+    ['president', 'Hail to the Founder', 'Become President.', (s) => SC.office(s) >= 4],
     ['zoo', 'This Is a Zoo Now', 'Own a llama AND a cat.', (s) => s.owned.llama > 0 && s.owned.cat > 0],
     ['mom', 'Bank of Mom & Dad', 'Borrow money from your parents.', (s) => s.mom.borrowed],
     ['goodkid', 'Good Kid', 'Pay your parents back. They\'re telling everyone.', (s) => s.mom.repaid],
@@ -907,6 +1071,11 @@
     if (s.owned.clone) n.push('Founder and clone argue for 6 hours. Both win.');
     if (s.owned.timetravel) n.push('Time-Travel Consultant warns: "do NOT invest in self-driving horses".');
     if (s.owned.dragon) n.push('Office Dragon named "Hottest Employee of the Year". HR asks everyone to stop.');
+    if (SC.office(s) >= 1) n.push(`${SC.OFFICES[SC.office(s)].name.toUpperCase()} ${s.name.toUpperCase()} PROMISES "MORE SNACKS FOR EVERYONE". Economists confused.`);
+    if (SC.office(s) >= 4) n.push('President spotted tapping a lightbulb during state dinner. "It\'s for work," says aide.');
+    if (s.pol && s.pol.entered && s.pol.approval < 30) n.push('Approval ratings for founder-politician now lower than for "moist socks".');
+    if (s.ousted) n.push(`BREAKING: ${s.name.toUpperCase()} FOUNDER REMOVED BY BOARD. Interim CEO Brenda from Finance bans snacks "until further notice".`);
+    if (s.comebacks) n.push('Founder returns as CEO. Brenda from Finance "relieved", returns to her beloved spreadsheets.');
     if ((s.hype || {}).trains) n.push('HYPE TRAIN SPOTTED. Passengers report "vibes" and "mild motion sickness".');
     return n;
   };

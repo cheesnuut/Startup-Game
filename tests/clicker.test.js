@@ -35,6 +35,7 @@ function play(seconds, opts) {
       if (c <= s.cash && score > bestScore) { best = h.id; bestScore = score; }
     }
     if (best) SC.buy(s, best, 1);
+    const mv = SC.nextMove(s); if (mv && mv.ready && s.cash >= mv.deposit * 1.5) SC.moveUp(s);
     if (s.unlocked.hurdles && i % 180 === 0) { const h = SC.pickHurdle(s, rng); if (h) SC.resolveHurdle(s, h.id, Math.floor(rng() * h.choices.length), t, rng); }
     if (s.unlocked.golden && i % 120 === 0) SC.goldenReward(s, t, rng);
     for (const k of ['cash', 'earned', 'allTime']) assert.ok(Number.isFinite(s[k]) && s[k] >= 0, `${k} = ${s[k]}`);
@@ -216,17 +217,20 @@ test('the goal tracker always points at the next step and the three ways to win'
   let g = SC.nextGoal(s);
   assert.equal(g.label, 'The Garage'); assert.equal(g.pct, 0);
   s.earned = 500; assert.equal(SC.nextGoal(s).pct, 0.5);
-  s.earned = 2e7; g = SC.nextGoal(s); assert.equal(g.label, 'Buyers notice you');
+  s.earned = 2e7; g = SC.nextGoal(s); assert.equal(g.label, 'Move to The Garage', 'a place you can afford is a move waiting to happen');
+  assert.ok(g.move);
+  s.stage = 3; assert.equal(SC.nextGoal(s).label, 'Buyers notice you');
   assert.ok(SC.winPaths(s).every((w) => !w.ready), 'nothing to claim yet');
-  s.earned = 2e9; s.profitStreak = 3;
+  s.earned = 2e9; s.profitStreak = 3; s.stage = 4;
   g = SC.nextGoal(s); assert.equal(g.label, 'Moon Base', 'after you can win, the goal keeps going');
-  assert.ok(SC.nextGoal({ earned: 2e15 }).done, 'Galactic HQ is the end of the road');
+  assert.ok(SC.nextGoal({ earned: 2e15, stage: 7 }).done, 'Galactic HQ is the end of the road');
   const w = Object.fromEntries(SC.winPaths(s).map((x) => [x.id, x]));
   assert.ok(w.ipo.ready, 'IPO ready at $1B');
   assert.ok(!w.profitable.ready && w.profitable.pct > 0.5 && w.profitable.pct < 1, 'empire needs the 10-day streak');
   s.profitStreak = SC.PROFIT_DAYS; assert.ok(SC.winPaths(s).find((x) => x.id === 'profitable').ready);
   // the roadmap matches the real thresholds the game uses
   assert.equal(SC.ROADMAP.find((r) => r.at === SC.ACQ_AT).label, 'Buyers notice you');
+  s.stage = 3; assert.ok(!SC.winPaths(s).find((x) => x.id === 'profitable').ready, 'the empire needs the skyscraper itself');
   assert.equal(SC.FEATURES.find((f) => f.id === 'ipo').when({ earned: SC.IPO_AT }), true);
 });
 
@@ -316,5 +320,71 @@ test('new places, hires and moves are all complete', () => {
   const s = SC.newState(); s.unlocked.bills = true; s.owned.granny = 10;
   const team = SC.costs(s).team; s.upgrades.push('real_cfo');
   assert.ok(Math.abs(SC.costs(s).team - team * 0.85) < 1e-6, 'a real CFO trims team costs by 15%');
-  s.earned = 1e13; assert.equal(SC.STAGES[SC.stageIdx(s)].name, 'Mars Colony');
+  s.earned = 1e13; assert.equal(SC.STAGES[SC.stageIdx(s)].name, 'Your Bedroom', 'you only move when you choose to');
+  assert.equal(SC.STAGES[SC.stageReached(s)].name, 'Mars Colony');
+});
+
+test('moving office is a choice: it needs the earnings and a deposit, raises rent and makes everyone better', () => {
+  const s = SC.newState(); s.owned.granny = 5;
+  assert.equal(SC.moveUp(s), null, 'not earned enough yet');
+  s.earned = 1500; s.cash = 50; assert.ok(SC.nextMove(s).ready);
+  assert.equal(SC.moveUp(s), null, 'cannot afford the deposit');
+  s.cash = 1000; const cps = SC.baseCps(s);
+  const m = SC.moveUp(s);
+  assert.ok(m && SC.stageIdx(s) === 1 && s.cash === 1000 - SC.moveDeposit(1));
+  assert.ok(Math.abs(SC.baseCps(s) - cps * SC.MOVE_PERK) < 1e-9, 'more space, more output');
+  assert.equal(SC.costs(s).rent, SC.RENT[1]);
+  assert.equal(SC.moveUp(s), null, 'one place at a time');
+  const old = SC.migrateStage(Object.assign(SC.newState(), { earned: 2e9 }), { earned: 2e9 });
+  assert.equal(old.stage, 4, 'older saves keep the office they had reached');
+});
+
+test('autoclickers tap for you while they run, then stop', () => {
+  const s = SC.newState(); s.owned.granny = 4; s.earned = 1e4; s.cash = 1e5;
+  const r = SC.runCampaign(s, 'robotfinger', () => 0);
+  assert.ok(r && r.success); assert.equal(SC.autoRate(s), SC.CAMPAIGNS.robotfinger[1]);
+  const e0 = s.earned; SC.tick(s, 1, 10);
+  assert.ok(Math.abs(s.earned - e0 - (SC.cps(s, 10) + SC.clickValue(s, 10, true) * SC.autoRate(s))) < 1e-6);
+  s.upgrades.push('corp1'); assert.ok(SC.clickValue(s, 10, true) < SC.clickValue(s, 10), 'robot taps get a smaller share of per-second money');
+  for (let i = 0; i < 70; i++) SC.tick(s, 1, 11 + i);
+  assert.equal(SC.autoRate(s), 0, 'it stops after a day');
+});
+
+test('boardroom scandal: earnings halve until you win the board back', () => {
+  const s = SC.newState(); s.owned.granny = 10; s.cash = 0;
+  const full = SC.cps(s, 0), tap = SC.clickValue(s, 0);
+  const o = SC.startOuster(s, 0, () => 0);
+  assert.ok(o && o.who && o.what && !o.cfo);
+  assert.equal(SC.startOuster(s, 0), null, 'one scandal at a time');
+  assert.ok(Math.abs(SC.cps(s, 1) - full * SC.OUST.mult) < 1e-9 && Math.abs(SC.clickValue(s, 1) - tap * SC.OUST.mult) < 1e-9);
+  assert.equal(SC.reinstate(s, 'pay', 1), null, 'favours cost money');
+  assert.ok(SC.letterTaps(s) >= 70);
+  assert.ok(SC.reinstate(s, 'letter', 1) && !s.ousted);
+  assert.ok(SC.cps(s, 2) > full, 'comeback boost');
+  SC.checkAchievements(s); assert.ok(s.achievements.includes('comeback'));
+  s.upgrades.push('real_cfo'); SC.startOuster(s, 5); assert.ok(s.ousted.cfo, 'your own CFO steps in');
+  assert.ok(SC.letterTaps(s) > 70, 'grovelling gets harder each time');
+});
+
+test('politics: elections depend on approval, offices give perks, unpopular politicians get recalled', () => {
+  const s = SC.newState(); s.unlocked.bills = true; s.owned.granny = 20; s.stage = 2; s.earned = 2e8; s.cash = 1e9;
+  const rent = SC.costs(s).rent, tax = SC.taxRate(s);
+  assert.equal(SC.runForOffice(Object.assign(SC.newState(), { earned: 1e7, cash: 1e9 })), null, 'too small to be taken seriously');
+  const lose = SC.runForOffice(s, () => 0.99);
+  assert.ok(lose && !lose.won && SC.office(s) === 0 && s.pol.approval === 40);
+  assert.equal(SC.runForOffice(s, () => 0), null, 'must wait before running again');
+  s.gameTime = 6 * SC.DAY;
+  const win = SC.runForOffice(s, () => 0);
+  assert.ok(win.won && SC.office(s) === 1 && SC.costs(s).rent === rent * 0.75, 'councillor: cheaper rent');
+  s.pol.office = 3; assert.equal(SC.taxRate(s), tax / 2, 'governor: half tax');
+  const g = SC.globalMult(s); s.pol.office = 4; assert.ok(Math.abs(SC.globalMult(s) - g * 1.5) < 1e-9, 'president: everyone ×1.5');
+  s.pol.approval = 90; assert.ok(SC.realChance(s, 'pitch') > SC.REAL_ODDS.pitch[0], 'popular founders get better odds');
+  s.pol.approval = 10; assert.ok(SC.realChance(s, 'pitch') < SC.REAL_ODDS.pitch[0], 'unpopular ones get worse odds');
+  SC.polDay(s); assert.equal(SC.office(s), 3, 'recalled from the top office');
+  assert.ok(s.inbox.some((e) => e.type === 'recall'));
+  const st = SC.polState(s); st.approval = 50; const a0 = st.approval;
+  const r = SC.polAct(s, 'debate', 0, () => 0); assert.ok(r.good && st.approval === a0 + 15);
+  assert.equal(SC.polAct(s, 'debate', 0, () => 0), null, 'cooldown');
+  const lob = SC.polAct(s, 'lobby', 0, () => 0.9); assert.ok(lob.good && SC.taxRate(s) === 0, 'loophole: no tax for a while');
+  const before = SC.campaignCost(s, 'popup'); s.pol.office = 1; assert.ok(SC.campaignCost(s, 'popup') > before, 'mayor perk lost below mayor');
 });

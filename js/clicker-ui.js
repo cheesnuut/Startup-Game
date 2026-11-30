@@ -8,11 +8,12 @@
   const fmt = SC.fmt;
   const KEY = 'startup-clicker-v1';
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const TABS = [['shop', 'person', 'Hire'], ['boosts', 'bolt', 'Boosts'], ['bills', 'bill', 'Bills'], ['bank', 'piggy', 'Piggy Bank'], ['invest', 'shark', 'Investors'], ['trophies', 'trophy', 'Trophies']];
+  const TABS = [['shop', 'person', 'Hire'], ['boosts', 'bolt', 'Boosts'], ['bills', 'bill', 'Bills'], ['bank', 'piggy', 'Piggy Bank'], ['invest', 'shark', 'Investors'], ['politics', 'podium', 'Politics'], ['trophies', 'trophy', 'Trophies']];
   const PLACE_ICON = ['bed', 'car', 'plant', 'office', 'city', 'moon', 'mars', 'galaxy'];
 
   let S = null, tab = 'shop', last = 0, acc = { fast: 0, sec: 0, save: 0, news: 0 }, paneSig = '', crewSig = '', stageShown = -1, newsI = 0;
   let shownIdea = -1, ideaTagHtml = '', ownerHtml = '', goalHtml = '';
+  let nextOuster = Infinity;
   let nextProblem = Infinity, fixLeft = 0, stormGain = 0, fireMode = false, alertHtml = '', cpsHtml = '';
   let nextHurdle = Infinity, nextGolden = Infinity, nextNag = Infinity, goldenEl = null, recentHurdles = [];
 
@@ -24,7 +25,7 @@
   function load() {
     let raw; try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
     if (!raw || (raw.v !== 1 && raw.v !== 2)) return null;
-    const s = SC.migrate(Object.assign(SC.newState(raw.name), raw, { v: raw.v }));
+    const s = SC.migrateStage(SC.migrate(Object.assign(SC.newState(raw.name), raw, { v: raw.v })), raw);
     s.visited = s.visited || [];
     return s;
   }
@@ -84,13 +85,15 @@
     ],
     golden: [{ t: '#golden', h: 'A viral unicorn! :unicorn:', p: 'Sometimes your startup goes viral. Tap the sparkly unicorn before it flies away to get a big bonus!' }],
     bills: [
-      { t: '[data-tab="bills"]', tab: 'bills', h: 'Welcome to the real world: bills :bill:', p: 'You moved out of your bedroom, so Mom stopped paying for everything. Now there\'s rent, team costs (snacks, AI subscriptions, Grandma\'s tea) and taxes.' },
+      { t: '[data-tab="bills"]', tab: 'bills', h: 'Welcome to the real world: bills :bill:', p: 'Your company is making real money now, so Mom stopped paying for everything. Now there\'s rent, team costs (snacks, AI subscriptions, Grandma\'s tea) and taxes.' },
       { t: '#pane', tab: 'bills', h: 'Pay within 10 days', p: 'Bills arrive every 5 days and you have 10 days to pay each one. Pay late and interest gets added every day. Watch your profit per day: that\'s what really matters.' },
     ],
     problems: [{ t: '#alertBtn', h: 'Uh oh, a helper has a problem!', p: 'While a helper has a problem, they stop working AND you lose money every second (watch the red number up top). It won\'t fix itself. Tap the red alert, then pay someone to fix it or fix it yourself.' }],
     hurdles: [{ t: '#stage', h: 'Uh oh, real life :eek:', p: 'From now on, bumps in the road will pop up: scams, giant bills, grandmas napping on keyboards. Pick what to do. Each one comes with a real-life tip.' }],
     invest: [{ t: '[data-tab="invest"]', tab: 'invest', h: 'Investors smell money :shark:', p: 'Investors give you a pile of cash right now. In return they own a slice of your company. Own less, and your prize is smaller when you go public.' }],
     trophies: [{ t: '[data-tab="trophies"]', tab: 'trophies', h: 'Trophies! :trophy:', p: 'You win trophies for silly milestones. Can you collect them all?' }],
+    move: [{ t: '#place', h: 'Time to move! :party:', p: 'Your company has outgrown this place. Tap this sign to see the new office. Moving costs a deposit and more rent, but everyone works 5% better with the extra space.' }],
+    politics: [{ t: '[data-tab="politics"]', tab: 'politics', h: 'Politics? Politics! :podium:', p: 'You are rich enough to run for office. Each office gives your company a big perk, but you need voters to like you. Keep your approval up, or you get voted out.' }],
     hype: [{ t: '#hype', h: 'The Hype meter :bolt:', p: 'Every tap on me builds hype. Fill the meter and the Hype Train arrives: everyone earns ×3 for 12 seconds! Stop tapping and the hype fades, so tap in bursts.' }],
     ipo: [{ t: '#ipoBtn', h: 'You\'re a UNICORN! :unicorn:', p: 'Your company earned a billion. Going public (an IPO) cashes out your slice and starts a fresh company with Fame stars that make everything earn more forever.' }],
   };
@@ -144,7 +147,25 @@
     mars: 'How did you get to Mars before me?? I\'m not mad. I\'m just going to post about it 40 times tonight.',
     galaxy: 'Fine. You win. I\'m going to go buy a different galaxy. A better one. You\'ve never heard of it.',
   };
-  let sceneShown = '', skyShown = '';
+  let sceneShown = '', skyShown = '', placeHtml = '';
+  function renderPlace() {
+    const i = SC.stageIdx(S), mv = SC.nextMove(S), ready = !!(mv && mv.ready);
+    const html = `${ic(PLACE_ICON[i])} ${esc(SC.STAGES[i].name)}${ready ? ' <b class="moveup">Move up!</b>' : ''}`;
+    if (html !== placeHtml) { placeHtml = html; $('place').innerHTML = html; $('place').classList.toggle('ready', ready); }
+    if (ready && S.moveNotified !== mv.k) { S.moveNotified = mv.k; toast(`:party: You can afford to move to ${mv.stage.name}! Tap the place sign.`); AUD.play('unlock'); queueTut('move'); }
+  }
+  function moveModal() {
+    const mv = SC.nextMove(S); AUD.play('click');
+    if (!mv) { openModal(`<div class="art">${ART.icon.galaxy()}</div><h2>You live in Galactic HQ</h2><p>There is nowhere bigger to move. You own the view.</p><div class="btns"><button class="btn" data-act="close">Nice</button></div>`); return; }
+    const i = SC.stageIdx(S);
+    openModal(`<div class="moveart">${ART.scene[mv.stage.id]()}</div><h2>${mv.ready ? `Move to ${esc(mv.stage.name)}?` : `Next stop: ${esc(mv.stage.name)}`}</h2>
+      ${mv.ready ? `<p>You've outgrown ${i === 0 ? 'your bedroom' : esc(SC.STAGES[i].name.replace(/^(A|The) /, (m) => m.toLowerCase()))}. More space means your team works better.</p>` : `<p>Earn <b>${fmt(mv.stage.at)}</b> in total to be able to move here. You're at <b>${fmt(S.earned)}</b>.</p>`}
+      <table class="money"><tr><td>Deposit (one-off)</td><td class="minus">${fmt(mv.deposit)}</td></tr>
+      <tr><td>Rent</td><td>${fmt(mv.rentNow)} → <b class="minus">${fmt(mv.rent)}</b>/day</td></tr>
+      <tr class="sum"><td>Bonus</td><td class="plus">Everyone +${Math.round((SC.MOVE_PERK - 1) * 100)}%, forever</td></tr></table>
+      ${mv.ready && mv.stage.id === 'tower' ? `<p class="tip">${ic('trophy')} Moving into Skyscraper HQ also starts the road to a <b>Profitable Empire</b> win.</p>` : ''}
+      <div class="btns">${mv.ready ? `<button class="btn sun" data-act="moveYes" data-cost="${mv.deposit}">${ic(PLACE_ICON[mv.k])} Move in (${fmt(mv.deposit)})</button>` : ''}<button class="btn white" data-act="close">${mv.ready ? 'Not yet' : 'OK'}</button></div>`);
+  }
   function renderStage(force) {
     const i = SC.stageIdx(S);
     S.maxStage = Math.max(S.maxStage || 0, i);
@@ -153,7 +174,7 @@
       $('scene').innerHTML = ART.scene[sceneId]();
       $('scene').className = `sky-${look.sky || 'day'}`;
       sceneShown = sceneId; skyShown = look.sky;
-      $('place').innerHTML = `${ic(PLACE_ICON[i])} ${esc(SC.STAGES[i].name)}`;
+      placeHtml = '';
       if (stageShown >= 0 && i > stageShown && !force) {
         confetti(60); AUD.play('fanfare'); toast(`:party: You moved to ${SC.STAGES[i].name}!`);
         if (ELON[SC.STAGES[i].id]) setTimeout(() => phone(ART.sprite.rocket(), 'Elon', ELON[SC.STAGES[i].id]), 2500);
@@ -209,6 +230,7 @@
     return [tab, SC.hireVisibility(S).join(), SC.availableUpgrades(S).map((u) => u.id).join(), S.upgrades.length, JSON.stringify(S.mom), S.ownership,
       SC.pitchReady(S, t), S.achievements.length, S.log.length, S.buyQty, fireMode, fireMode && S.problem ? S.problem.id : '', Object.values(S.owned).join(), tab === 'invest' ? Math.floor(SC.baseCps(S)) : 0,
       tab === 'boosts' ? Object.keys(SC.CAMPAIGNS).map((k) => { const i = SC.campaignInfo(S, k); return `${i.unlocked}${i.active}${i.ready}${Math.ceil(i.activeLeft)}${Math.ceil(i.readyIn)}${(S.realFails || {})[k] || 0}`; }).join() + '|' + Math.round(SC.incomePerDay(S) / 50) : '',
+      tab === 'politics' ? `${JSON.stringify(S.pol || {})}|${Math.floor((S.gameTime || 0) / (SC.DAY / 4))}|${Math.round(SC.incomePerDay(S) / 50)}|${Math.floor(Math.log10(S.earned + 1) * 4)}` : '',
       tab === 'bills' ? `${S.dayIndex}|${S.bills.map((b) => b.id + (b.paid ? 'p' : '') + Math.round(b.amount)).join()}` : S.bills.filter((b) => !b.paid).length].join('|');
   }
   function renderPanel(force) {
@@ -219,7 +241,7 @@
     if (tab === 'bills' && S.billsAlarm) S.billsAlarm = false;
     renderTabs();
     const pane = $('pane'); const keep = pane.scrollTop;
-    pane.innerHTML = ({ shop: viewShop, boosts: viewBoosts, bills: viewBills, bank: viewBank, invest: viewInvest, trophies: viewTrophies }[tab] || viewShop)();
+    pane.innerHTML = ({ shop: viewShop, boosts: viewBoosts, bills: viewBills, bank: viewBank, invest: viewInvest, politics: viewPolitics, trophies: viewTrophies }[tab] || viewShop)();
     pane.scrollTop = keep;
     liveUpdate();
   }
@@ -252,8 +274,52 @@
     if (!perDay) return `<p>Each earns <b>${fmt(e.perSec)}</b> every second · ${hire}</p>`;
     const days = cost / Math.max(1e-9, e.profitDay * q);
     const back = days < 1 ? 'pays for itself in under a day' : `pays for itself in ${Math.ceil(days)} day${Math.ceil(days) === 1 ? '' : 's'}`;
-    return `<p>Each earns <b>${fmt(e.perDay)} a day</b> · costs ${fmt(e.upkeepDay)} a day in ${SC.UPKEEP_WHAT[id]}, plus ${Math.round(SC.TAX * 100)}% tax</p>
+    return `<p>Each earns <b>${fmt(e.perDay)} a day</b> · costs ${fmt(e.upkeepDay)} a day in ${SC.UPKEEP_WHAT[id]}, plus ${Math.round(SC.taxRate(S) * 100)}% tax</p>
       <p class="econ"><b class="plus">+${fmt(e.profitDay)} profit a day</b> each, after costs · ${back} · ${hire}</p>`;
+  }
+  // ---------------------------------------------------------------- politics
+  function viewPolitics() {
+    const p = SC.polState(S), office = SC.office(S), t = S.gameTime || 0, nx = SC.nextOffice(S), odds = Math.round(SC.approvalOdds(S) * 100);
+    const tone = p.approval >= 60 ? 'good' : p.approval >= 35 ? '' : 'bad';
+    const offices = SC.OFFICES.slice(1).map((o, i) => {
+      const k = i + 1, held = office >= k, next = k === office + 1;
+      let act = '';
+      if (held) act = `<span class="chip ok">${k === office ? 'Your office' : 'Done'}</span>`;
+      else if (next && S.earned < o.need) act = `<span class="hint">Earn ${fmt(o.need)} in total to be taken seriously</span>`;
+      else if (next && t < p.nextRun) act = `<span class="hint">You can run again in ${Math.ceil((p.nextRun - t) / SC.DAY)} day(s)</span>`;
+      else if (next) act = `<button class="btn sun" data-act="runOffice" data-cost="${o.cost}">${ic('podium')} Run for ${esc(o.name)}: ${fmt(o.cost)} · ${Math.round(SC.electionChance(S) * 100)}% chance</button>`;
+      return `<div class="row polrow${held ? ' held' : ''}"><div class="info"><b>${esc(o.name)}</b><p>${esc(o.perk)}</p>${act}</div></div>`;
+    }).join('');
+    const acts = SC.POL_ACTIONS.map(([id]) => {
+      const inf = SC.polActionInfo(S, id), a = inf.a;
+      if (!inf.allowed) return `<div class="row mystery"><div class="info"><b>${esc(a[1])}</b><p>Become ${esc(SC.OFFICES[a[5]].name)} to unlock.</p></div></div>`;
+      const status = !inf.ready ? `<span class="chip soon">Ready in ${Math.ceil(inf.readyIn)} day${Math.ceil(inf.readyIn) === 1 ? '' : 's'}</span>` : `<span class="price">${inf.cost ? fmt(inf.cost) : 'Free'}</span>`;
+      return `<button class="row${inf.ready ? '' : ' waiting'}" data-act="polAct" data-id="${id}" data-cost="${inf.ready ? inf.cost : 'Infinity'}"><div class="info"><b>${esc(a[1])}</b><p>${esc(a[2])}</p><p>${status}</p></div></button>`;
+    }).join('');
+    return `<p class="hint">Run for office for big perks, if the voters like you. Your approval also changes the odds of every real-life move, but politics is risky: scandals hit more often, and if approval drops below ${SC.RECALL_BELOW}% you get voted out.</p>
+      <div class="card polhead"><div class="polart">${ART.podium()}</div><div>
+        <b>${office ? esc(SC.OFFICES[office].name) : 'Not in politics yet'}</b>
+        <div class="approval ${tone}"><i style="width:${p.approval}%"></i><span>Approval ${Math.round(p.approval)}%</span></div>
+        <small>${p.entered ? `Real-life moves: ${odds >= 0 ? '+' : ''}${odds}% odds` : 'Approval starts counting once you get involved'}${office ? ` · drops a little every day in office` : ''}</small>
+        ${(S.pol && t < S.pol.taxFreeUntil) ? `<small class="plus">Tax-free for ${Math.ceil((S.pol.taxFreeUntil - t) / SC.DAY)} more day(s)</small>` : ''}</div></div>
+      <div class="sect"><h3>${ic('podium')} Offices</h3></div>${offices}
+      <div class="sect"><h3>${ic('bolt')} Political moves</h3></div>${acts}`;
+  }
+  function electionResult(r) {
+    if (!r) return;
+    renderPanel(true); renderTabs(); liveUpdate(); save();
+    if (r.won) {
+      AUD.play('fanfare'); confetti(120);
+      openModal(`<div class="art">${ART.podium()}</div><p class="gametitle">Election night</p><h2>You won! You are now ${esc(r.office.name)}</h2><p>You won with ${Math.round(r.chance * 100)}% odds. ${esc(r.office.perk)}</p>
+        <p class="tip">${ic('bulb')} Real life: holding office comes with strict rules about conflicts of interest. Many business leaders step back from their companies while serving.</p>
+        <div class="btns"><button class="btn" data-act="close">Victory speech!</button></div>`);
+      if (r.office.id === 'president') setTimeout(() => phone(ART.sprite.rocket(), 'Elon', 'Congrats, Madam/Mister President. Can I be Secretary of Rockets? I\'ll bring my own rockets.'), 2500);
+    } else {
+      AUD.play('sad');
+      openModal(`<div class="art">${ART.podium()}</div><p class="gametitle">Election night</p><h2>You lost the race for ${esc(r.office.name)}</h2><p>Your chance was ${Math.round(r.chance * 100)}%. The campaign money is gone and your approval dropped. You can run again in 5 days.</p>
+        <p class="tip">${ic('bulb')} Tip: kiss some babies and hold rallies to raise your approval before you run again.</p>
+        <div class="btns"><button class="btn" data-act="close">Concede gracefully</button></div>`);
+    }
   }
   function boostArt(u) { return u.kind === 'autopay' ? ART.icon.bill() : u.kind === 'hire' ? ART.sprite[u.target]() : u.kind === 'all' ? ART.sprite.unicorn() : u.idea ? ART.idea[u.idea]() : ART.idea[SC.ideaLevel(S)](); }
   function viewBoosts() {
@@ -360,11 +426,12 @@
     const cpsH = S.problem ? `${esc(cpsNow)} <span class="drain">−${esc(fmt(S.problem.bleed))}/sec</span>` : esc(cpsNow);
     if (cpsH !== cpsHtml) { cpsHtml = cpsH; $('cps').innerHTML = cpsH; }
     let al = '';
-    if (S.problem) { const P = SC.PROBLEMS[S.problem.id]; al = `<span class="pic">${ART.sprite[S.problem.id]()}</span><span><b>${esc(P[0])}!</b><br>Losing ${esc(fmt(S.problem.bleed))} every second. Tap to fix</span>`; }
+    if (S.ousted) al = `<span class="pic">${ART.cfo()}</span><span><b>You've been removed as CEO!</b><br>Everyone earns half. Tap to fight back</span>`;
+    else if (S.problem) { const P = SC.PROBLEMS[S.problem.id]; al = `<span class="pic">${ART.sprite[S.problem.id]()}</span><span><b>${esc(P[0])}!</b><br>Losing ${esc(fmt(S.problem.bleed))} every second. Tap to fix</span>`; }
     if (al !== alertHtml) {
       alertHtml = al; let a = $('alertBtn');
       if (al && !a) { a = document.createElement('button'); a.id = 'alertBtn'; a.className = 'alert'; a.dataset.act = 'problem'; $('stage').appendChild(a); }
-      if (a) { if (al) a.innerHTML = al; else a.remove(); }
+      if (a) { if (al) { a.innerHTML = al; a.dataset.act = S.ousted ? 'ousted' : 'problem'; } else a.remove(); }
     }
     const own = `Day ${SC.day(S)} · You own ${Math.round(S.ownership)}%${S.stars ? ` · ${ic('star')} ${S.stars}` : ''}`;
     if (own !== ownerHtml) { ownerHtml = own; $('owner').innerHTML = own; }
@@ -372,7 +439,7 @@
     if (tag !== ideaTagHtml) { ideaTagHtml = tag; $('ideaTag').innerHTML = tag; }
     const g = SC.nextGoal(S), ready = SC.winPaths(S).some((w) => w.ready);
     const label = ready && g.done ? 'You can win now!' : ready ? `Win anytime · Next: ${esc(g.label)}` : `Goal: ${esc(g.label)}`;
-    const goal = `${ic(ready ? 'trophy' : 'flag')}<span>${label}</span>${g.done ? '' : `<b>${g.pct >= 0.995 ? 99 : Math.floor(g.pct * 100)}%</b>`}<i style="width:${Math.round(g.pct * 100)}%"></i>`;
+    const goal = `${ic(ready ? 'trophy' : 'flag')}<span>${label}</span>${g.done ? '' : `<b>${g.move ? 'Ready!' : `${g.pct >= 0.995 ? 99 : Math.floor(g.pct * 100)}%`}</b>`}<i style="width:${Math.round(g.pct * 100)}%"></i>`;
     if (goal !== goalHtml) { goalHtml = goal; $('goalBtn').innerHTML = goal; $('goalBtn').classList.toggle('ready', ready); }
     const camp = Object.keys(SC.CAMPAIGNS).map((k) => [k, SC.campaignInfo(S, k)]).filter(([, i]) => i.active)
       .map(([k, i]) => `<div class="buff camp">${esc(SC.move(k)[1].split(' ').slice(0, 2).join(' '))} ×${SC.CAMPAIGNS[k][1]} · ${Math.ceil(i.activeLeft * SC.DAY)}s</div>`).join('');
@@ -391,6 +458,7 @@
     }
     const items = camp + S.buffs.filter((b) => b.until > t).map((b) => `<div class="buff ${(b.cps || b.click || 1) < 1 ? 'bad' : ''}${b.hype ? ' hypebuff' : ''}">${esc(b.label)} ${Math.ceil(b.until - t)}s</div>`).join('');
     renderBuffs(items, t);
+    renderPlace();
     const ipo = $('ipoBtn');
     if (S.unlocked.ipo && S.earned >= 1e9 && !ipo) { const b = document.createElement('button'); b.id = 'ipoBtn'; b.className = 'btn sun'; b.dataset.act = 'ipo'; b.innerHTML = `${ic('bell')} Go public (IPO)!`; $('stage').appendChild(b); }
     if (ipo && S.earned < 1e9) ipo.remove();
@@ -421,6 +489,15 @@
     el.querySelector('i').style.height = `${Math.round((train ? (h.until - t) / SC.HYPE.secs : cool ? 0 : h.v) * 100)}%`;
     const label = train ? `×${SC.HYPE.mult} ${Math.ceil(h.until - t)}s` : cool ? `${Math.ceil(h.cool - t)}s` : 'HYPE';
     const lab = el.querySelector('span'); if (lab.textContent !== label) lab.textContent = label;
+  }
+  function autoVisual() {
+    const r = SC.autoRate(S), f = $('autoFinger');
+    f.hidden = !r; if (!r) return;
+    const b = $('bulby').getBoundingClientRect(), st = $('stage').getBoundingClientRect();
+    const p = document.createElement('div'); p.className = 'pop auto'; p.textContent = '+' + fmt(SC.clickValue(S, now(), true) * r * 0.25);
+    p.style.left = b.left - st.left + b.width * (0.25 + Math.random() * 0.5) + 'px'; p.style.top = b.top - st.top + b.height * 0.25 + 'px';
+    $('stage').appendChild(p); setTimeout(() => p.remove(), 1000);
+    const bb = $('bulby'); bb.classList.add('squish'); setTimeout(() => bb.classList.remove('squish'), 60);
   }
   function tap(x, y) {
     const trains0 = (S.hype || {}).trains || 0;
@@ -484,6 +561,8 @@
         toast(':sparkle: New area unlocked!'); AUD.play('unlock'); renderPanel(true); queueTut(f);
       }
       if (f === 'hype') { renderHype(now()); queueTut('hype'); }
+      if (f === 'scandal') nextOuster = now() + rnd(240, 420);
+      if (f === 'politics') { toast(':podium: Politics unlocked! You can run for office.'); AUD.play('unlock'); renderPanel(true); queueTut('politics'); }
       if (f === 'golden') nextGolden = now() + rnd(15, 40);
       if (f === 'hurdles') { queueTut('hurdles'); nextHurdle = now() + rnd(40, 80); }
       if (f === 'problems') nextProblem = now() + rnd(20, 40);
@@ -499,6 +578,10 @@
     const t = now();
     if (S.unlocked.golden && t > nextGolden && !goldenEl) { spawnGolden(!S.tutorials.includes('golden')); nextGolden = t + rnd(60, 160) / SC.goldenSpeed(S); }
     if (S.unlocked.hurdles && t > nextHurdle && !busy()) showHurdle();
+    if (S.unlocked.scandal && !S.ousted && t > nextOuster && !busy()) {
+      nextOuster = t + rnd(900, 1500) / (S.pol && S.pol.office ? 2 : 1);
+      if (SC.startOuster(S, t)) { AUD.play('uhoh'); liveUpdate(); ousterModal(); }
+    }
     if (S.unlocked.problems && !S.problem && t > nextProblem && !busy()) {
       const pr = SC.startProblem(S, t);
       if (pr) { AUD.play('uhoh'); toast(`:eek: ${SC.PROBLEMS[pr.id][0]}!`); liveUpdate(); renderStage(); queueTut('problems'); }
@@ -542,7 +625,7 @@
     if (dt > 0 && dt < 5 && (modal || document.querySelector('.bubble'))) S.buffs.forEach((b) => { if (b.click > 1) b.until += dt; });
     $('cash').textContent = fmt(S.cash);
     acc.fast += dt; acc.sec += dt; acc.save += dt; acc.news += dt;
-    if (acc.fast > 0.25) { acc.fast = 0; liveUpdate(); }
+    if (acc.fast > 0.25) { acc.fast = 0; liveUpdate(); autoVisual(); }
     if (acc.sec > 1) { acc.sec = 0; checkProgress(); renderIdea(true); renderStage(); renderPanel(); }
     if (acc.save > 5) { acc.save = 0; save(); }
     tickerStep(dt);
@@ -625,6 +708,8 @@
       }
       case 'ipo': ipoModal(); break;
       case 'goal': AUD.play('click'); goalModal(); break;
+      case 'move': moveModal(); if (tut && tut.id === 'move') endTutStep(); break;
+      case 'moveYes': { const m = SC.moveUp(S); if (m) { closeModal(true); renderStage(); renderTabs(); renderPanel(true); liveUpdate(); save(); } break; }
       case 'buffsToggle': buffsOpen = !buffsOpen; try { localStorage.setItem('hts-buffs-open', buffsOpen ? '1' : '0'); } catch (err) { /* private mode */ } AUD.play('click'); liveUpdate(); break;
       case 'lookScene': S.look = { ...(S.look || {}), scene: el.dataset.v }; AUD.play('click'); renderStage(true); save(); settings(); break;
       case 'lookSky': S.look = { ...(S.look || {}), sky: el.dataset.v }; AUD.play('click'); renderStage(true); save(); settings(); break;
@@ -676,6 +761,20 @@
           <div class="btns"><button class="btn" data-act="close">Back to work</button></div>`);
         break;
       }
+      case 'ousted': ousterModal(); break;
+      case 'runOffice': electionResult(SC.runForOffice(S)); break;
+      case 'polAct': {
+        const r = SC.polAct(S, el.dataset.id, t); if (!r) break;
+        AUD.play(r.good ? 'kaching' : 'sad'); toast(`${r.good ? ':smile:' : ':eek:'} ${r.text}`); renderPanel(true); liveUpdate(); save();
+        break;
+      }
+      case 'letter': letterModal(); break;
+      case 'letterHit': {
+        AUD.play('tap', 0); letterLeft--; letterLast = Date.now();
+        if (letterLeft <= 0) { letterDraw(); reinstated('letter'); } else { letterDraw(); const b = $('letterHit'); b.classList.remove('jiggle'); void b.offsetWidth; b.classList.add('jiggle'); }
+        break;
+      }
+      case 'favours': if (S.cash >= SC.favoursCost(S)) reinstated('pay'); break;
       case 'fixPay': { const r = SC.fixProblem(S, 'pay'); if (r) problemFixed(r); break; }
       case 'fixTap': fixTotal = fixLeft = SC.fixTaps(S); fixLastHit = Date.now(); fixTapModal(); break;
       case 'fixHit': {
@@ -712,6 +811,7 @@
         if (bt && bar) bar.scrollTo({ left: bt.offsetLeft - 10, behavior: 'smooth' }); // make sure the ringing tab is on screen
       }
       else if (ev.type === 'campaignReady') { const m = SC.move(ev.key); if (m) { AUD.play('boop'); toast(`:sparkle: ${m[1]} is ready to run again!`); if (tab === 'boosts') renderPanel(true); } }
+      else if (ev.type === 'recall') { AUD.play('sad'); toast(`:eek: Voters recalled you! You are no longer ${ev.office}.`); renderPanel(true); }
       else if (ev.type === 'overdue') { AUD.play('uhoh'); toast(':eek: A bill is overdue! Interest is being added every day.'); renderTabs(); }
       else if (ev.type === 'final' || ev.type === 'bankrupt' || ev.type === 'acquisition' || ev.type === 'profitable') {
         if (busy() && ev.type !== 'bankrupt') { keep.push(ev); continue; }
@@ -744,16 +844,18 @@
   function goalModal() {
     const g = SC.nextGoal(S);
     const road = SC.ROADMAP.map((r, i) => {
-      const done = S.earned >= r.at, now = i === g.i;
+      const done = SC.roadDone(S, r), now = i === g.i;
       return `<li class="${done ? 'done' : now ? 'now' : ''}">${ic(r.icon)}<span>${esc(r.label)}</span><small>${i ? fmt(r.at) : 'start'}</small>${done ? '<em>✓</em>' : now ? `<em>${Math.floor(g.pct * 100)}%</em>` : ''}</li>`;
     }).join('');
+    const mv = SC.nextMove(S);
+    const moveBtn = mv && mv.ready ? `<div class="btns"><button class="btn sun" data-act="move">${ic(PLACE_ICON[mv.k])} Move to ${esc(mv.stage.name)}</button></div>` : '';
     const go = { acquired: S.acqOffer ? '<button class="btn" data-act="acqShow">See the offer</button>' : '',
       ipo: S.earned >= SC.IPO_AT ? `<button class="btn sun" data-act="ipo">${ic('bell')} Go public</button>` : '',
-      profitable: S.earned >= SC.IPO_AT && (S.profitStreak || 0) >= SC.PROFIT_DAYS ? '<button class="btn" data-act="endProfit">End as a Profitable Empire</button>' : '' };
+      profitable: SC.stageIdx(S) >= 4 && (S.profitStreak || 0) >= SC.PROFIT_DAYS ? '<button class="btn" data-act="endProfit">End as a Profitable Empire</button>' : '' };
     const paths = SC.winPaths(S).map((w) => `<div class="winpath ${w.ready ? 'ready' : ''}"><h3>${esc(w.title)}</h3><p>${esc(w.how)}</p>
       <div class="fixbar"><i style="width:${Math.max(2, Math.round(w.pct * 100))}%"></i></div><small>${esc(w.status)}</small>${go[w.id]}</div>`).join('');
     openModal(`<h2>${ic('flag')} How to win</h2><p>Grow from your bedroom into a giant company, then end it your way. Just don't go broke on the way!</p>
-      <ol class="road">${road}</ol>
+      <ol class="road">${road}</ol>${moveBtn}
       <h3 class="ways">3 ways to win</h3>${paths}
       <p class="tip">${ic('sparkle')} <b>Not ready to stop?</b> Keep growing past Skyscraper HQ to the Moon, Mars and a whole galaxy. The bigger your company when you win, the bigger your payout and your Hall of Fame rank.</p>
       <div class="winpath cashout"><h3>${ic('piggy')} Want to stop early?</h3><p>Cash out any time from the Co-working Space (${fmt(SC.CASHOUT_AT)}) on. A small buyer pays half what your share is worth. It counts as a win, just a smaller one.</p>
@@ -891,6 +993,48 @@
     const go = $('fireGo'); if (go) { go.dataset.n = n; go.dataset.cost = sev; go.textContent = `Fire ${n === own && own > 1 ? 'all' : n} (${fmt(sev)})`; go.disabled = S.cash < sev; }
     const r = $('fireN'); if (r && Number(r.value) !== n) r.value = n;
   }
+  // ---------------------------------------------------------------- boardroom scandal
+  const LETTER = 'Dear Board, I am writing to humbly ask for my job back. I started this company in my bedroom with a lightbulb called Bulby. The accusation is a big misunderstanding and I have learned a lot. I will return the good stapler. Please. Yours sincerely, the founder (and Bulby)';
+  let letterLeft = 0, letterTotal = 0, letterLast = 0, letterTimer = 0;
+  function ousterModal() {
+    const o = S.ousted; if (!o) return;
+    const cfo = o.cfo ? 'Your CFO, Brenda from Finance,' : 'Brenda, the CFO the board hired last week,';
+    openModal(`<div class="art">${ART.cfo()}</div><h2>You've been removed as CEO!</h2>
+      <p><b>${esc(o.who)}</b> accused you of <b>${esc(o.what)}</b>. The board panicked. ${cfo} is now interim CEO, and she has already cancelled the snack budget.</p>
+      <p>While she's in charge, <b class="minus">everyone earns half</b>, including your taps.</p>
+      <div class="btns"><button class="btn pink" data-act="letter">Write to the board (free, tap ${SC.letterTaps(S)}×)</button>
+      <button class="btn" data-act="favours" data-cost="${SC.favoursCost(S)}">Call in favours (${fmt(SC.favoursCost(S))})</button>
+      <button class="btn white" data-act="close">Later</button></div>
+      <p class="tip">${ic('bulb')} Real life: boards can remove founders, even very famous ones. Keep your board informed and build trust before you need it.</p>`);
+  }
+  function letterModal() {
+    letterTotal = letterLeft = SC.letterTaps(S); letterLast = Date.now();
+    openModal(`<div class="letter" id="letter"><p id="letterText"></p></div><h2>Write to the board</h2><p>Tap to type. <b>Stop, and you start deleting!</b></p>
+      <div class="fixbar"><i id="letterBar"></i></div>
+      <div class="btns"><button class="btn pink huge" id="letterHit" data-act="letterHit">TYPE! <b>${letterLeft}</b> left</button></div>`);
+    letterDraw();
+    clearInterval(letterTimer);
+    letterTimer = setInterval(() => {
+      if (!$('letterHit') || !S.ousted) { clearInterval(letterTimer); return; }
+      if (Date.now() - letterLast > SC_SLIP && letterLeft < letterTotal) { letterLeft++; letterDraw(); }
+    }, 250);
+  }
+  const SC_SLIP = 600;
+  function letterDraw() {
+    const done = 1 - letterLeft / letterTotal, t = $('letterText'), b = $('letterHit'), bar = $('letterBar');
+    if (t) t.textContent = LETTER.slice(0, Math.round(LETTER.length * done)) + (done < 1 ? '|' : '');
+    if (b) b.querySelector('b').textContent = letterLeft;
+    if (bar) bar.style.width = `${done * 100}%`;
+  }
+  function reinstated(how) {
+    const r = SC.reinstate(S, how, now()); if (!r) return;
+    clearInterval(letterTimer); AUD.play('fanfare'); confetti(80); nextOuster = now() + rnd(900, 1500) / (S.pol && S.pol.office ? 2 : 1);
+    liveUpdate(); save();
+    openModal(`<div class="art">${ART.idea[SC.ideaLevel(S)]()}</div><h2>You're back, CEO!</h2>
+      <p>${how === 'pay' ? 'You called in some favours. An old friend from the golf club "had a word" with the board.' : 'The board read your letter, cried a little, and gave you your job back.'} Brenda has gone back to Finance, where she is much happier.</p>
+      <p>The team is thrilled: <b class="plus">everyone ×${SC.OUST.comeback} for ${SC.OUST.comebackSecs} seconds</b>.</p>
+      <div class="btns"><button class="btn" data-act="close">Back to work</button></div>`);
+  }
   function fixTapModal() {
     const P = SC.PROBLEMS[S.problem.id];
     openModal(`<div class="art">${ART.sprite[S.problem.id]()}</div><h2>${esc(P[3])}!</h2><p>Tap the button as fast as you can. <b>Stop, and the work slips back!</b></p>
@@ -950,8 +1094,8 @@
     tut = null; tutQ = [];
     document.querySelectorAll('#spot,.bubble,#golden,#alertBtn,#ipoBtn,#phone,.pop,.coin,.confetti,.toast').forEach((e) => e.remove());
     if (goldenEl) { clearTimeout(goldenEl._t); goldenEl = null; }
-    nextGolden = nextHurdle = nextProblem = nextNag = Infinity; recentHurdles = [];
-    shownIdea = -1; stageShown = -1; sceneShown = ''; crewSig = ''; paneSig = ''; alertHtml = ''; cpsHtml = ''; ownerHtml = ''; ideaTagHtml = ''; goalHtml = ''; tab = 'shop';
+    nextGolden = nextHurdle = nextProblem = nextNag = nextOuster = Infinity; recentHurdles = [];
+    shownIdea = -1; stageShown = -1; sceneShown = ''; placeHtml = ''; crewSig = ''; paneSig = ''; alertHtml = ''; cpsHtml = ''; ownerHtml = ''; ideaTagHtml = ''; goalHtml = ''; tab = 'shop';
     S = SC.newState('My Startup'); S.visited = []; S.created = now();
     $('coName').textContent = S.name; $('tapHint').hidden = false; $('pane').innerHTML = '';
     renderIdea(false); renderStage(true); renderTabs(); liveUpdate();
@@ -966,6 +1110,7 @@
     if (fresh) { S = SC.newState('My Startup'); S.visited = []; S.created = now(); }
     renderIdea(false);
     $('menuBtn').innerHTML = ic('gear');
+    $('autoFinger').innerHTML = ic('pointer');
     $('tapHint').innerHTML = `Tap to work on your idea ${ic('pointer')}`;
     $('coName').textContent = S.name;
     renderStage(true); renderTabs(); if ($('world').classList.contains('open')) renderPanel(true);
@@ -973,6 +1118,7 @@
     if (S.unlocked.golden) nextGolden = now() + rnd(20, 60);
     if (S.unlocked.hurdles) nextHurdle = now() + rnd(60, 120);
     if (S.unlocked.problems && !S.problem) nextProblem = now() + rnd(60, 150);
+    if (S.unlocked.scandal && !S.ousted) nextOuster = now() + rnd(300, 900);
     if (S.mom.borrowed && !S.mom.repaid) nextNag = now() + 30; else if (S.unlocked.bank) nextNag = now() + 120;
     if (fresh) nameModal();
     else if (S.lastSeen) {
