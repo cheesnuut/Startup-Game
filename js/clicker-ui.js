@@ -141,9 +141,9 @@
   window.addEventListener('resize', () => { if (tut) drawTut(); });
 
   // ---------------------------------------------------------------- stage (office scene + crew)
-  // The billionaire next door has opinions about your space real estate.
-  const ELON = {
-    moon: 'Hey neighbour, welcome to the moon. I\'m basically your landlord now. Rent is payable in Dogecoin, and I\'m renaming it "X".',
+  // Rocket Rex, the (completely made-up) billionaire next door, has opinions about your space real estate.
+  const REX = {
+    moon: 'Hey neighbour, welcome to the moon. I\'m basically your landlord now. Rent is payable in Rex Bucks, a currency I invented this morning.',
     mars: 'How did you get to Mars before me?? I\'m not mad. I\'m just going to post about it 40 times tonight.',
     galaxy: 'Fine. You win. I\'m going to go buy a different galaxy. A better one. You\'ve never heard of it.',
   };
@@ -177,7 +177,7 @@
       placeHtml = '';
       if (stageShown >= 0 && i > stageShown && !force) {
         confetti(60); AUD.play('fanfare'); toast(`:party: You moved to ${SC.STAGES[i].name}!`);
-        if (ELON[SC.STAGES[i].id]) setTimeout(() => phone(ART.sprite.rocket(), 'Elon', ELON[SC.STAGES[i].id]), 2500);
+        if (REX[SC.STAGES[i].id]) setTimeout(() => phone(ART.sprite.rocket(), 'Rocket Rex', REX[SC.STAGES[i].id]), 2500);
       }
       stageShown = i;
     }
@@ -359,7 +359,7 @@
       <p class="tip">${ic('bulb')} Real life: when business leaders step into politics, their companies often become polarising too. Some customers love it, some leave, and the brand takes time to recover.</p>
       <div class="btns"><button class="btn" data-act="close">Back to business</button></div>`);
     showNews(h[4]);
-    setTimeout(() => phone(ART.sprite.rocket(), 'Elon', 'Welcome to the club. Half of them think you\'re a genius, half think you\'re the worst. Honestly, that\'s a normal Tuesday.'), 3000);
+    setTimeout(() => phone(ART.sprite.rocket(), 'Rocket Rex', 'Welcome to the club. Half of them think you\'re a genius, half think you\'re the worst. Honestly, that\'s a normal Tuesday.'), 3000);
   }
   function electionResult(r) {
     if (!r) return;
@@ -369,7 +369,7 @@
       openModal(`<div class="art">${ART.podium()}</div><p class="gametitle">Election night</p><h2>You won! You are now ${esc(r.office.name)}</h2><p>You won with ${Math.round(r.chance * 100)}% odds. ${esc(r.office.perk)}</p>
         <p class="tip">${ic('bulb')} Real life: holding office comes with strict rules about conflicts of interest. Many business leaders step back from their companies while serving.</p>
         <div class="btns"><button class="btn" data-act="close">Victory speech!</button></div>`);
-      if (r.office.id === 'president') setTimeout(() => phone(ART.sprite.rocket(), 'Elon', 'Congrats, Madam/Mister President. Can I be Secretary of Rockets? I\'ll bring my own rockets.'), 2500);
+      if (r.office.id === 'president') setTimeout(() => phone(ART.sprite.rocket(), 'Rocket Rex', 'Congrats, Madam/Mister President. Can I be Secretary of Rockets? I\'ll bring my own rockets.'), 2500);
     } else {
       AUD.play('sad');
       openModal(`<div class="art">${ART.podium()}</div><p class="gametitle">Election night</p><h2>You lost the race for ${esc(r.office.name)}</h2><p>Your chance was ${Math.round(r.chance * 100)}%. The campaign money is gone and your approval dropped. You can run again in 5 days.</p>

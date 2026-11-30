@@ -23,6 +23,9 @@
     { id: 'clone', name: 'Clone of You', cost: 7e11, cps: 8.8e7, desc: 'Finally, someone who understands your vision. Still steals your lunch from the office fridge.' },
     { id: 'timetravel', name: 'Time-Travel Consultant', cost: 7e12, cps: 6.5e8, desc: 'Visiting from the year 2091. Knows exactly which ideas work. Bills by the century.' },
     { id: 'dragon', name: 'Office Dragon', cost: 7e13, cps: 4.8e9, desc: 'Guards the treasury and heats the whole building. Accounting is nervous.' },
+    { id: 'wizard', name: 'Office Wizard', cost: 7e14, cps: 3.5e10, desc: 'Turns spreadsheets into gold and meetings into toads. Refuses to fix the printer ("not that kind of magic").' },
+    { id: 'multiverse', name: 'Multiverse Team', cost: 7e15, cps: 2.6e11, desc: 'Your whole team, borrowed from parallel universes. In one of them, Grandma is a rock star. In another, the llama is CEO.' },
+    { id: 'babybulby', name: 'Baby Bulbys', cost: 7e16, cps: 1.9e12, desc: 'Bulby had ideas of his own. Tiny, glowing, and already brilliant. They work for juice boxes and naps.' },
   ];
   SC.hire = (id) => SC.HIRES.find((h) => h.id === id);
   SC.GROWTH = 1.15;
@@ -58,6 +61,9 @@
     clone: [['Name Tags', 'Clones ×2. Nobody knows which one is the real you. Including you.'], ['Clone Stand-ups', 'Clones ×2. A meeting where everyone agrees with you. Bliss.'], ['Clone Holiday Rota', 'Clones ×2. One of you finally takes a holiday.']],
     timetravel: [['Paradox Insurance', 'Consultants ×2. Fewer grandfathers accidentally erased.'], ['"Good Feelings" About Stocks', 'Consultants ×2. They just have a hunch. Every single time.'], ['Yesterday\'s Deadlines', 'Consultants ×2. Work is done before you ask for it.']],
     dragon: [['Fireproof Desks', 'Dragons ×2. Fewer flaming spreadsheets.'], ['Gold-Plated Cave', 'Dragons ×2. A happy dragon is a productive dragon.'], ['Dragon Yoga', 'Dragons ×2. Calmer breathing, less fire.']],
+    wizard: [['Pointier Hats', 'Wizards ×2. Science says pointier hats mean stronger spells.'], ['Spell-Checker (Literal)', 'Wizards ×2. It checks spells. It does not check spelling.'], ['Familiar Plan', 'Wizards ×2. Every wizard gets a pet owl for emails.']],
+    multiverse: [['Portal Maintenance', 'Multiverse Teams ×2. Fewer people arriving half-way through the wall.'], ['Cross-Universe Stand-ups', 'Multiverse Teams ×2. Every version of you agrees: ship it.'], ['Timezone Translator', 'Multiverse Teams ×2. "Tuesday" means something different in each universe.']],
+    babybulby: [['Night Lights', 'Baby Bulbys ×2. Ironic, but they love them.'], ['Nap Pods', 'Baby Bulbys ×2. Well-rested ideas are bright ideas.'], ['Grandma Babysits', 'Baby Bulbys ×2. Grandma brought cookies and a tiny keyboard.']],
     unicorn: [['Rainbow Polish', 'Unicorns ×2. Sparkle increases valuation. That\'s just science.']],
   };
   const AT = [[1, 10], [5, 50], [25, 500]]; // [how many you own, cost as a multiple of the hire's base price]
@@ -81,13 +87,13 @@
     ['clickfarm', 'Rent a Click Farm', 2e8, 'click', 1.1, 'Taps Bulby for you 30 times a second, for a day. 200 phones on a shelf, all tapping. The landlord has questions.', 'Automation makes what already works bigger. Automating a bad process just makes mistakes faster.'],
     ['hackathon', 'Host a Hackathon', 3e5, 'click', 1.5, 'Taps ×4 for a day. 48 hours, 300 pizzas and one genuinely good idea.', 'Hackathons find talent and ideas fast. Give people a real problem and good snacks.'],
     ['patent', 'File a Patent', 7e5, 'all', 1.1, 'Everyone +10%. 47 pages of legal words that mean "a lightbulb, but sad". Approved!', 'Patents and trademarks protect what makes you different, but they cost time and money. Protect your name first.'],
-    ['producthunt', 'Launch on Product Hunt', 3e6, 'all', 1.1, 'Instant cash. You were #1 Product of the Day! (There were four products that day.)', 'Launch sites give you a burst of early users. Have a simple sign-up ready and reply to every comment.'],
+    ['producthunt', 'Top the Launch Charts', 3e6, 'all', 1.1, 'Instant cash. You were #1 Product of the Day! (There were four products that day.)', 'Launch sites give you a burst of early users. Have a simple sign-up ready and reply to every comment.'],
     ['cfo', 'Hire a Real CFO', 2e7, 'lean', 0.85, 'Team costs −15% forever. She found $40,000 a month in forgotten subscriptions. Grandma had 12 streaming services.', 'A good finance person pays for themselves: cutting waste, planning cash and keeping you out of trouble.'],
     ['popup', 'Open a Pop-up Shop', 5e7, 'all', 1.1, 'Everyone earns more for 2 days. The queue went round the block (it was for the bakery next door, but still).', 'Pop-up shops let you meet customers face to face and test a new area without signing a long lease.'],
     ['abroad', 'Open an Office Abroad', 3e8, 'all', 1.15, 'Everyone +15%. New country, new customers, new snacks. The llama needed a passport.', 'Going international means new laws, taxes and cultures. Start with one country that is a lot like your home market.'],
     ['influencer', 'Pay a Famous Influencer', 5e8, 'all', 1.1, 'Everyone earns ×2 for a day. They held your product upside down. It still went viral.', 'Influencer deals work when their audience matches your customers. Pay for results, not follower counts.'],
     ['award', 'Win Startup of the Year', 3e9, 'click', 2, 'Taps ×2. Grandma gave the acceptance speech. It was 40 minutes long. Standing ovation.', 'Awards bring press and trust, which helps with hiring and sales. Apply for them, but don\'t build your plan around winning.'],
-    ['superbowl', 'Run a Super Bowl Ad', 5e9, 'all', 1.25, 'Everyone +25%. It stars Grandma and the llama. America is confused but interested.', 'Huge ad campaigns only pay off once your product and pricing are proven. Most startups grow through cheaper channels first.'],
+    ['superbowl', 'Run a Big Game TV Ad', 5e9, 'all', 1.25, 'Everyone +25%. It stars Grandma and the llama. America is confused but interested.', 'Huge ad campaigns only pay off once your product and pricing are proven. Most startups grow through cheaper channels first.'],
     ['aimodel', 'Build Your Own AI Model', 3e10, 'all', 1.2, 'Everyone +20%. It\'s smart, fast and only sometimes insists it is a pirate.', 'Building your own tech can protect you from copycats, but it is expensive. Build what makes you special and rent the rest.'],
     ['buyrival', 'Buy Your Biggest Rival', 3e11, 'all', 1.25, 'Everyone +25%. You bought the company that copied your app (in blue). It is pink now.', 'Buying a company gets you customers and talent fast, but merging two teams is hard. Plan the people part.'],
     ['worldtour', 'Go on a World Tour', 5e11, 'all', 1.1, 'Everyone earns ×2.5 for 2 days. 14 cities, 9 time zones, one very tired llama.', 'Meeting customers in person around the world builds loyalty that ads can\'t buy.'],
@@ -364,6 +370,9 @@
     clone: 'You fired yourself. It was weirdly emotional for both of you.',
     timetravel: 'The consultant left. They said they already knew this would happen.',
     dragon: 'The dragon left with 30% of the gold and 100% of the curtains (burnt).',
+    wizard: 'The wizard vanished in a puff of smoke. The smoke alarm is still going.',
+    multiverse: 'You sent a teammate back to their own universe. They left a postcard: "Weather is weird here too."',
+    babybulby: 'A Baby Bulby went to live with its grandparents. It sends drawings of you. They are all lightbulbs.',
   };
   SC.AWKWARD = { mult: 0.9, secs: 30 };
   /** Severance: 10% of what that helper costs to hire right now. You get nothing back for them. */
@@ -467,7 +476,7 @@
     if (r < 0.45) { s.buffs.push({ label: 'Viral! Earning ×7', cps: 7, until: now + 30 }); return { text: 'You went VIRAL! Everything earns ×7 for 30 seconds!' }; }
     if (r < 0.75) {
       const amt = Math.max(13, Math.min(s.cash * 0.15, SC.baseCps(s) * 900)) + 13;
-      earn(s, amt); return { text: `A celebrity retweeted you! +${SC.fmt(amt)}`, amount: amt };
+      earn(s, amt); return { text: `A celebrity reposted you! +${SC.fmt(amt)}`, amount: amt };
     }
     s.buffs.push({ label: 'Tap storm! Taps ×50', click: 50, until: now + 15 }); return { text: 'Tap storm! Every tap on your idea earns ×50 for 15 seconds. TAP TAP TAP!' };
   };
@@ -513,8 +522,8 @@
   SC.BANKRUPT_AFTER = 15; // a bill this many days overdue sinks the company
   SC.TAX = 0.1;          // taxes: 10% of what you earn
   // what each helper costs to keep, as a share of what they earn before boosts
-  SC.UPKEEP = { sibling: 0.3, robot: 0.35, granny: 0.3, intern: 0.3, llama: 0.3, cat: 0.3, dog: 0.3, hype: 0.3, sheep: 0.3, rocket: 0.3, unicorn: 0.3, alien: 0.3, clone: 0.3, timetravel: 0.3, dragon: 0.3 };
-  SC.UPKEEP_WHAT = { sibling: 'snacks', robot: 'AI subscription', granny: 'tea & biscuits', intern: 'pizza', llama: 'hay', cat: 'tuna', dog: 'treats & belly rubs', hype: 'studio hire', sheep: 'electricity', rocket: 'rocket fuel', unicorn: 'rainbow polish', alien: 'space snacks', clone: 'your salary (again)', timetravel: 'time fuel', dragon: 'gold coins' };
+  SC.UPKEEP = { sibling: 0.3, robot: 0.35, granny: 0.3, intern: 0.3, llama: 0.3, cat: 0.3, dog: 0.3, hype: 0.3, sheep: 0.3, rocket: 0.3, unicorn: 0.3, alien: 0.3, clone: 0.3, timetravel: 0.3, dragon: 0.3, wizard: 0.3, multiverse: 0.3, babybulby: 0.3 };
+  SC.UPKEEP_WHAT = { sibling: 'snacks', robot: 'AI subscription', granny: 'tea & biscuits', intern: 'pizza', llama: 'hay', cat: 'tuna', dog: 'treats & belly rubs', hype: 'studio hire', sheep: 'electricity', rocket: 'rocket fuel', unicorn: 'rainbow polish', alien: 'space snacks', clone: 'your salary (again)', timetravel: 'time fuel', dragon: 'gold coins', wizard: 'eye of newt', multiverse: 'portal fuel', babybulby: 'juice boxes' };
   // rent per day for each office (the bedroom is free: Mom pays)
   SC.RENT = [0, 60, 1500, 40000, 1.5e6, 6e7, 2.5e9, 1e11];
   SC.costs = function (s) {
@@ -738,7 +747,7 @@
         { label: 'Panic and sell everything', run: (g) => { g.lose(0.15); return 'You sold at the very bottom. A classic. Lost 15% of your cash.'; } },
         { label: 'Stay calm and keep building', run: (g) => { g.buff('Steady hands', 1.5, 90); return 'Customers notice you are still here. Everything ×1.5 for 90s.'; } },
       ], tip: 'Real life tip: many great companies were built during downturns. Keep your runway, stay calm and keep shipping.' },
-    { id: 'elontweet', who: 'rocket', title: 'Elon tweeted about you', text: 'He replied "interesting" under your launch video. Nobody knows what it means.', min: (s) => s.earned >= 1e11,
+    { id: 'rexpost', who: 'rocket', title: 'Rocket Rex posted about you', text: 'He replied "interesting" under your launch video. Nobody knows what it means.', min: (s) => s.earned >= 1e11,
       choices: [
         { label: 'Reply with a meme', run: (g) => { if (g.chance(0.5)) { g.gain(g.secs(1800)); return 'He liked it and posted a rocket emoji. Sales go to the moon (you are already there).'; } g.lose(0.1); return 'He blocked you. His fans left 40,000 one-star reviews. Lost 10% of your cash.'; } },
         { label: 'Ignore it', run: (g) => { g.buff('Unbothered', 1.2, 60); return 'Smart. The internet forgot by lunchtime. Everything ×1.2 for 60s.'; } },
@@ -855,6 +864,9 @@
     clone: ['Your clone started a rival startup', 'Using your idea. And your laptop. And somehow your mom.', 'Hire a lawyer', 'Out-argue yourself', 'Get IP and non-compete agreements signed early. Ideas walk out of the door.'],
     timetravel: ['The consultant changed the past', 'Now your company was founded by a potato. The paperwork is very confusing.', 'Hire a time cop', 'Fix the timeline yourself', 'Big changes ripple. Keep good records so you can undo mistakes.'],
     dragon: ['The dragon is sitting on the payroll', 'Refuses to release anyone\'s salary. Calls it "my precious".', 'Bribe it with gold', 'Coax it off yourself', 'Never let one person (or dragon) control all the money. Two people should sign off on payments.'],
+    wizard: ['The wizard turned the CFO into a frog', 'Brenda from Finance is now a frog. She is still somehow approving expenses. Slowly.', 'Hire a counter-wizard', 'Find the reverse spell', 'Strong tools need guard rails. Decide who can do what before something goes very wrong.'],
+    multiverse: ['The portal is stuck open', 'Seventeen versions of the Podcast Bro walked through. They all want their own microphone.', 'Call a portal plumber', 'Push them back yourself', 'Growth can bring chaos. Know how you\'ll handle sudden spikes before they happen.'],
+    babybulby: ['The Baby Bulbys refuse to nap', 'They are flickering, giggling and very, very bright. Nobody can see their screens.', 'Hire a nanny', 'Sing them a lullaby', 'Even brilliant people need rest. A tired team makes expensive mistakes.'],
     unicorn: ['A unicorn lost its horn', 'It refuses to sparkle until the horn is found. Valuation is wobbling.', 'Glue it back on, professionally', 'Search the stable', 'Protect what makes you special. Lose it, and you\'re just a horse.'],
   };
   /** Taps needed to fix it yourself: bigger helpers are harder, and it gets harder every time you do it. */
@@ -1036,7 +1048,9 @@
     ['fired', 'You\'re Fired!', 'Let a helper go.', (s) => (s.fired || 0) >= 1],
     ['aliens', 'Close Encounters', 'Hire an Alien Intern.', (s) => (s.owned.alien || 0) >= 1],
     ['dragon', 'Here Be Dragons', 'Hire an Office Dragon.', (s) => (s.owned.dragon || 0) >= 1],
-    ['mars', 'Beat Elon to Mars', 'Move into the Mars Colony.', (s) => SC.stageIdx(s) >= 6],
+    ['wizard', 'Any Sufficiently Advanced Startup', 'Hire an Office Wizard.', (s) => (s.owned.wizard || 0) >= 1],
+    ['babybulby', 'Proud Parent', 'Hire the Baby Bulbys.', (s) => (s.owned.babybulby || 0) >= 1],
+    ['mars', 'Beat Rocket Rex to Mars', 'Move into the Mars Colony.', (s) => SC.stageIdx(s) >= 6],
     ['galaxy', 'Galaxy Brain', 'Open Galactic HQ.', (s) => SC.stageIdx(s) >= 7],
     ['hypetrain', 'All Aboard the Hype Train', 'Fill the hype meter.', (s) => ((s.hype || {}).trains || 0) >= 1],
     ['bulbyinc', 'Bulby Means Business', 'Incorporate Bulby.', (s) => s.upgrades.includes('corp1')],
@@ -1074,7 +1088,7 @@
   SC.news = function (s) {
     const n = [
       'LOCAL FOUNDER STILL "PRE-REVENUE", REPORTS MOM',
-      'STUDY: 9 OUT OF 10 STARTUP IDEAS ARE "UBER FOR SOMETHING"',
+      'STUDY: 9 OUT OF 10 STARTUP IDEAS ARE "AN APP, BUT FOR DOGS"',
       'BREAKING: Man pitches app that tells you if you\'re hungry. Raises $4M.',
     ];
     if (s.owned.sibling) n.push('Little sibling tells entire class they are "VP of Snacks" at a tech startup. Teacher unconvinced.');
@@ -1093,13 +1107,16 @@
     if (s.deals) n.push('Investor describes your company as "a rocket ship". You are not sure he has seen it.');
     if (s.earned > 1e6) n.push(`${s.name.toUpperCase()} NOW WORTH MORE THAN A MEDIUM-SIZED BOAT`);
     if (s.earned > 1e9) n.push('Experts confirm: you are officially a unicorn. Please stop asking them to check again.');
-    if (s.earned >= 1e11) n.push('Local billionaire Elon says he "basically invented" your Moon Base. Has not been invited.');
-    if (s.earned >= 1e11) n.push('Moon rent now payable in Dogecoin, says landlord Elon. Nobody asked him.');
-    if (s.earned >= 1e13) n.push('ELON FURIOUS AFTER YOU REACH MARS FIRST. Renames his rocket "Actually I Was First".');
-    if (s.earned >= 1e15) n.push('Galactic HQ opens. Elon now claims he invented the galaxy. Galaxy declines to comment.');
+    if (s.earned >= 1e11) n.push('Local billionaire Rocket Rex says he "basically invented" your Moon Base. Has not been invited.');
+    if (s.earned >= 1e11) n.push('Moon rent now payable in "Rex Bucks", says self-appointed landlord Rocket Rex. Nobody asked him.');
+    if (s.earned >= 1e13) n.push('ROCKET REX FURIOUS AFTER YOU REACH MARS FIRST. Renames his rocket "Actually I Was First".');
+    if (s.earned >= 1e15) n.push('Galactic HQ opens. Rocket Rex now claims he invented the galaxy. Galaxy declines to comment.');
     if (s.owned.alien) n.push('Alien Intern asks what a "weekend" is. Nobody at the startup knows either.');
     if (s.owned.clone) n.push('Founder and clone argue for 6 hours. Both win.');
     if (s.owned.timetravel) n.push('Time-Travel Consultant warns: "do NOT invest in self-driving horses".');
+    if (s.owned.wizard) n.push('Office Wizard turns quarterly report into a dove. Investors "honestly prefer it".');
+    if (s.owned.multiverse) n.push('Multiverse Team reports record growth in 4 universes and a slight loss in the one made of cheese.');
+    if (s.owned.babybulby) n.push('BABY BULBYS NAMED "BRIGHTEST MINDS OF THE GENERATION". Bulby cries proud, glowing tears.');
     if (s.owned.dragon) n.push('Office Dragon named "Hottest Employee of the Year". HR asks everyone to stop.');
     if (s.pol && s.pol.mixedUntil > (s.dayIndex || 0)) n.push(...SC.mixedHeadlines(s), ...SC.mixedHeadlines(s));
     if (SC.office(s) >= 1) n.push(`${SC.OFFICES[SC.office(s)].name.toUpperCase()} ${s.name.toUpperCase()} PROMISES "MORE SNACKS FOR EVERYONE". Economists confused.`);

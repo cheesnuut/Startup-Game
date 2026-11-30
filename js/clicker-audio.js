@@ -169,6 +169,9 @@
     hype: () => { kazoo(196, 0, 0.18, { vol: 0.12 }); kazoo(262, 0.2, 0.4, { slide: 330, vol: 0.12 }); }, // "yeahh BRO"
     sheep: () => kazoo(440, 0, 0.6, { vib: 14, vowel: 1300, vol: 0.12 }),                              // "baaaa"
     rocket: () => slide(300, 1800, 0, 0.7, 0.14),                                                     // slide whistle to space
+    wizard: () => { arp([523, 659, 784, 1047], 0.07, 0.2, { type: 'triangle', vol: 0.08 }); slide(1500, 2400, 0.3, 0.3, 0.06); }, // "ta-da" sparkle
+    multiverse: () => { kazoo(330, 0, 0.3, { vol: 0.09 }); kazoo(415, 0.05, 0.3, { vol: 0.07 }); kazoo(262, 0.1, 0.3, { vol: 0.07 }); }, // several "hi"s at once
+    babybulby: () => { squeak(0, 2200); squeak(0.12, 2500); squeak(0.24, 2000); },                     // tiny giggles
     alien: () => arp([1200, 1800, 900, 2400], 0.06, 0.09, { type: 'sine', vol: 0.08, vibrato: 30 }),        // "bleep-gloop"
     clone: () => { squeak(0, 1500); squeak(0.18, 1500); },                                               // the same "hehe", twice
     timetravel: () => { slide(1400, 300, 0, 0.35, 0.1); slide(300, 1400, 0.38, 0.35, 0.1); },           // whoosh back and forth

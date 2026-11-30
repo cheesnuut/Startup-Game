@@ -142,6 +142,20 @@
       ${shape([[16, 17], [17, 7], [22, 14]], '#ffd23f', 0.3)}${shape([[27, 14], [30, 5], [32, 14]], '#ffd23f', 0.3)}
       ${blob(25, 25, 12, 10, '#ff7b54')}${blob(13, 29, 6.5, 4.6, '#ff7b54')}${dot(10, 28, 0.9)}${dot(14, 28, 0.9)}${face(27, 23, 0.8, 'meh')}
       ${shape([[6, 31], [0, 27], [2, 32], [-1, 36], [6, 34]], '#ffb02e', 0.4, 1.6)}`)),
+    wizard: drawn('wizard', () => svg(`${shape([[17, 60], [21, 36], [43, 36], [47, 60]], '#6c4ad6')}${dot(26, 50, 1.4, '#ffd23f')}${dot(38, 45, 1.2, '#ffd23f')}
+      ${line([[47, 40], [56, 30]], 0.3, 2.4, '#8b5a2b')}${sparkle(57, 28, 4)}
+      ${blob(32, 30, 10, 9, SKIN)}${shape([[22, 33], [32, 52], [42, 33], [32, 37]], '#f1eee8', 0.6)}${face(32, 29, 0.85)}
+      ${shape([[18, 23], [32, 1], [46, 23]], '#6c4ad6', 0.5)}${star(33, 13, 3.4, 1.5, '#ffd23f')}${blob(32, 23, 16, 3.2, '#5a3cc0', { w: 0.3 })}`)),
+    multiverse: drawn('multiverse', () => {
+      const person = (x, y, c, o) => `<g opacity="${o}">${box(x - 8, y + 10, 16, 14, 5, c)}${blob(x, y + 3, 7.5, 7, SKIN)}${face(x, y + 4, 0.6)}</g>`;
+      return svg(`${blob(32, 34, 28, 24, '#b9a7ff', { n: 18, bump: 0.08, w: 0.6, sw: 2 })}${blob(32, 34, 21, 18, '#e9e2ff', { n: 16, w: 0.5, sw: 1.4 })}
+      ${person(18, 26, '#4fc3f7', 0.65)}${person(46, 26, '#ff9f43', 0.65)}${person(32, 30, '#7bd389', 1)}${legs([28, 36], 54, 61)}`);
+    }),
+    babybulby: drawn('babybulby', () => {
+      const baby = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${shape([[0, -14], [8, -10], [10, -2], [6, 5], [-6, 5], [-10, -2], [-8, -10]], '#ffd84a', 0.4, 2.2)}
+        ${box(-5, 5, 10, 4, 1.5, '#c7cfdb', { sw: 1.8 })}${face(0, -4, 0.55)}${blob(0, 1.6, 2.2, 1.6, '#ff9ec4', { sw: 1.2, w: 0.1 })}</g>`;
+      return svg(`${baby(17, 40, 1)}${baby(47, 42, 0.9)}${baby(32, 30, 1.25)}${sparkle(8, 14, 3)}${sparkle(56, 12, 3.5)}`);
+    }),
   };
 
   /** Brenda from Finance: bun, reading glasses, blazer, calculator. Your CFO, and briefly your CEO. */
