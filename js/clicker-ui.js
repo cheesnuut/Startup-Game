@@ -141,11 +141,11 @@
   window.addEventListener('resize', () => { if (tut) drawTut(); });
 
   // ---------------------------------------------------------------- stage (office scene + crew)
-  // Rocket Rex, the (completely made-up) billionaire next door, has opinions about your space real estate.
-  const REX = {
-    moon: 'Hey neighbour, welcome to the moon. I\'m basically your landlord now. Rent is payable in Rex Bucks, a currency I invented this morning.',
+  // Elok, the (completely made-up) billionaire next door, has opinions about your space real estate.
+  const ELOK = {
+    moon: 'Hey neighbour, welcome to the moon. I\'m basically your landlord now. Rent is payable in Elok Bucks, a currency I invented this morning.',
     mars: 'How did you get to Mars before me?? I\'m not mad. I\'m just going to post about it 40 times tonight.',
-    galaxy: 'Fine. You win. I\'m going to go buy a different galaxy. A better one. You\'ve never heard of it.',
+    galaxy: 'Enjoy MY old galaxy. The Wi-Fi is terrible and the black hole in the kitchen eats spoons. Good luck!',
   };
   let sceneShown = '', skyShown = '', placeHtml = '';
   function renderPlace() {
@@ -153,6 +153,56 @@
     const html = `${ic(PLACE_ICON[i])} ${esc(SC.STAGES[i].name)}${ready ? ' <b class="moveup">Move up!</b>' : ''}`;
     if (html !== placeHtml) { placeHtml = html; $('place').innerHTML = html; $('place').classList.toggle('ready', ready); }
     if (ready && S.moveNotified !== mv.k) { S.moveNotified = mv.k; toast(`:party: You can afford to move to ${mv.stage.name}! Tap the place sign.`); AUD.play('unlock'); queueTut('move'); }
+  }
+  // ---------------------------------------------------------------- the duel with Elok for Galactic HQ
+  let duel = null, duelTaps = 0, duelTimer = 0, duelLast = 0, rematchAt = 0;
+  function duelIntro() {
+    const wait = Math.ceil(rematchAt - Date.now() / 1000);
+    AUD.play('uhoh');
+    openModal(`<div class="duelfaces"><div>${ART.idea[SC.ideaLevel(S)]()}</div><b>VS</b><div>${ART.sprite.rocket()}</div></div>
+      <h2>Elok claims the galaxy!</h2>
+      <p>"Actually, I called dibs on this galaxy in 2019," says Elok, the (made-up) billionaire next door. He won't hand over the deed without a fight.</p>
+      <p><b>Tap duel:</b> tap as fast as you can to pull the deed your way. Elok pulls back on his own, and <b>he gets stronger every second</b>. Get it all the way to your side within ${SC.DUEL.secs} seconds. Warning: he's strong. Use two thumbs!</p>
+      <div class="btns">${wait > 0 ? `<button class="btn" disabled>Rematch in ${wait}s</button>` : `<button class="btn pink" data-act="duelStart">${ic('bolt')} Fight for the deed!</button>`}<button class="btn white" data-act="close">Not now</button></div>`);
+  }
+  function duelStart() {
+    duel = SC.newDuel(); duelTaps = 0; duelLast = performance.now();
+    openModal(`<div class="duelfaces"><div>${ART.idea[SC.ideaLevel(S)]()}</div><b id="duelTime">${SC.DUEL.secs}s</b><div>${ART.sprite.rocket()}</div></div>
+      <div class="tug"><i id="duelBar"></i><span class="deed" id="duelDeed">${ic('scroll')}</span></div>
+      <p class="hint" style="text-align:center">You ←  pull the deed  → Elok</p>
+      <p class="duelmsg" id="duelMsg" role="status"></p>
+      <div class="btns"><button class="btn pink huge" id="duelHit" data-act="duelHit">TAP! TAP! TAP!</button></div>
+      <div class="lifelines"><button class="btn white" id="helpGrandma" data-act="duelHelp" data-who="grandma" disabled><span class="mini">${ART.sprite.granny()}</span> Call Grandma</button>
+      <button class="btn white" id="helpGod" data-act="duelHelp" data-who="god" disabled>${ic('sparkle')} Pray for a miracle</button></div>
+      <p class="hint" id="helpNote" style="text-align:center;margin:4px 0 0">Help is on the way… hold on for ${SC.DUEL_HELP.arriveAfter} seconds! Each helper can only be called once.</p>`);
+    clearInterval(duelTimer);
+    duelTimer = setInterval(() => {
+      if (!duel || !$('duelHit')) { clearInterval(duelTimer); duel = null; return; }
+      const t = performance.now(), dt = (t - duelLast) / 1000; duelLast = t;
+      SC.duelStep(duel, duelTaps, dt); duelTaps = 0;
+      const pct = (duel.pos + SC.DUEL.goal) / (2 * SC.DUEL.goal) * 100;
+      $('duelBar').style.width = `${100 - pct}%`; $('duelDeed').style.left = `${100 - pct}%`; $('duelTime').textContent = `${Math.ceil(duel.left)}s`;
+      if (SC.DUEL.secs - duel.left >= SC.DUEL_HELP.arriveAfter && !duel.helpReady) {
+        duel.helpReady = true; ['grandma', 'god'].forEach((w) => { const b = $(w === 'grandma' ? 'helpGrandma' : 'helpGod'); if (b && !duel.used[w]) b.disabled = false; });
+        const n = $('helpNote'); if (n) n.textContent = 'Help has arrived! Each helper can only be called once.'; AUD.play('boop');
+      }
+      if (duel.result) { clearInterval(duelTimer); duelEnd(duel.result); }
+    }, 50);
+  }
+  function duelEnd(result) {
+    duel = null;
+    if (result === 'won') {
+      SC.winDuel(S); AUD.play('fanfare'); confetti(120);
+      setTimeout(() => phone(ART.sprite.rocket(), 'Elok', 'Fine. FINE. Keep your galaxy. I\'m going to go buy a better one. You\'ve never heard of it.'), 2500);
+      openModal(`<div class="art">${ART.icon.galaxy()}</div><h2>The deed is yours!</h2><p>You out-tapped Elok. He signed the deed, sulked, and flew off in a huff. Galactic HQ is ready for you.</p>
+        <div class="btns"><button class="btn sun" data-act="moveYes">${ic('galaxy')} Move into Galactic HQ</button><button class="btn white" data-act="close">Later</button></div>`);
+      save();
+    } else {
+      rematchAt = Date.now() / 1000 + SC.DUEL.rematch; AUD.play('sad');
+      openModal(`<div class="art">${ART.sprite.rocket()}</div><h2>Elok keeps the deed (for now)</h2><p>He posted a victory selfie with the deed. Nobody liked it. You kept your deposit, so rest your thumbs and try again in ${SC.DUEL.rematch} seconds.</p>
+        <p class="tip">${ic('bulb')} Tip: he gets stronger the longer it goes, so go all-out from the very first second. Two thumbs, phone flat on the table!</p>
+        <div class="btns"><button class="btn" data-act="close">I\'ll be back</button></div>`);
+    }
   }
   function moveModal() {
     const mv = SC.nextMove(S); AUD.play('click');
@@ -163,6 +213,7 @@
       <table class="money"><tr><td>Deposit (one-off)</td><td class="minus">${fmt(mv.deposit)}</td></tr>
       <tr><td>Rent</td><td>${fmt(mv.rentNow)} → <b class="minus">${fmt(mv.rent)}</b>/day</td></tr>
       <tr class="sum"><td>Bonus</td><td class="plus">Everyone +${Math.round((SC.MOVE_PERK - 1) * 100)}%, forever</td></tr></table>
+      ${mv.ready && SC.needsDuel(S, mv) ? `<p class="tip">${ic('eek')} Elok also claims this galaxy. You'll have to win a tap duel for the deed first.</p>` : ''}
       ${mv.ready && mv.stage.id === 'tower' ? `<p class="tip">${ic('trophy')} Moving into Skyscraper HQ also starts the road to a <b>Profitable Empire</b> win.</p>` : ''}
       <div class="btns">${mv.ready ? `<button class="btn sun" data-act="moveYes" data-cost="${mv.deposit}">${ic(PLACE_ICON[mv.k])} Move in (${fmt(mv.deposit)})</button>` : ''}<button class="btn white" data-act="close">${mv.ready ? 'Not yet' : 'OK'}</button></div>`);
   }
@@ -177,7 +228,7 @@
       placeHtml = '';
       if (stageShown >= 0 && i > stageShown && !force) {
         confetti(60); AUD.play('fanfare'); toast(`:party: You moved to ${SC.STAGES[i].name}!`);
-        if (REX[SC.STAGES[i].id]) setTimeout(() => phone(ART.sprite.rocket(), 'Rocket Rex', REX[SC.STAGES[i].id]), 2500);
+        if (ELOK[SC.STAGES[i].id]) setTimeout(() => phone(ART.sprite.rocket(), 'Elok', ELOK[SC.STAGES[i].id]), 2500);
       }
       stageShown = i;
     }
@@ -359,7 +410,7 @@
       <p class="tip">${ic('bulb')} Real life: when business leaders step into politics, their companies often become polarising too. Some customers love it, some leave, and the brand takes time to recover.</p>
       <div class="btns"><button class="btn" data-act="close">Back to business</button></div>`);
     showNews(h[4]);
-    setTimeout(() => phone(ART.sprite.rocket(), 'Rocket Rex', 'Welcome to the club. Half of them think you\'re a genius, half think you\'re the worst. Honestly, that\'s a normal Tuesday.'), 3000);
+    setTimeout(() => phone(ART.sprite.rocket(), 'Elok', 'Welcome to the club. Half of them think you\'re a genius, half think you\'re the worst. Honestly, that\'s a normal Tuesday.'), 3000);
   }
   function electionResult(r) {
     if (!r) return;
@@ -369,7 +420,7 @@
       openModal(`<div class="art">${ART.podium()}</div><p class="gametitle">Election night</p><h2>You won! You are now ${esc(r.office.name)}</h2><p>You won with ${Math.round(r.chance * 100)}% odds. ${esc(r.office.perk)}</p>
         <p class="tip">${ic('bulb')} Real life: holding office comes with strict rules about conflicts of interest. Many business leaders step back from their companies while serving.</p>
         <div class="btns"><button class="btn" data-act="close">Victory speech!</button></div>`);
-      if (r.office.id === 'president') setTimeout(() => phone(ART.sprite.rocket(), 'Rocket Rex', 'Congrats, Madam/Mister President. Can I be Secretary of Rockets? I\'ll bring my own rockets.'), 2500);
+      if (r.office.id === 'president') setTimeout(() => phone(ART.sprite.rocket(), 'Elok', 'Congrats, Madam/Mister President. Can I be Secretary of Rockets? I\'ll bring my own rockets.'), 2500);
     } else {
       AUD.play('sad');
       openModal(`<div class="art">${ART.podium()}</div><p class="gametitle">Election night</p><h2>You lost the race for ${esc(r.office.name)}</h2><p>Your chance was ${Math.round(r.chance * 100)}%. The campaign money is gone and your approval dropped. You can run again in 5 days.</p>
@@ -777,7 +828,19 @@
         break;
       case 'settings': settings(); break;
       case 'move': moveModal(); if (tut && tut.id === 'move') endTutStep(); break;
-      case 'moveYes': { const m = SC.moveUp(S); if (m) { closeModal(true); renderStage(); renderTabs(); renderPanel(true); liveUpdate(); save(); } break; }
+      case 'duelStart': duelStart(); break;
+      case 'duelHelp': {
+        if (!duel) break;
+        const r = SC.duelHelp(duel, el.dataset.who); if (!r) break;
+        el.disabled = true;
+        const msg = r.who === 'grandma' ? '\u{1F36A} Grandma grabs the deed and pulls! Elok stops to eat her cookies.'
+          : r.worked ? '\u2728 A miracle! Lightning strikes Elok\'s rocket. He\'s frozen for a moment!' : '\u2601\uFE0F You prayed... the universe works in mysterious ways. Nothing happened. Keep tapping!';
+        $('duelMsg').textContent = msg; AUD.play(r.worked ? (r.who === 'god' ? 'magic' : 'aww') : 'boop');
+        if (r.worked) confetti(r.who === 'god' ? 50 : 25);
+        break;
+      }
+      case 'duelHit': if (duel && !duel.result) { duelTaps++; AUD.play('tap', 0); const b = $('duelHit'); b.classList.remove('jiggle'); void b.offsetWidth; b.classList.add('jiggle'); } break;
+      case 'moveYes': if (SC.needsDuel(S, SC.nextMove(S))) { duelIntro(); break; } { const m = SC.moveUp(S); if (m) { closeModal(true); renderStage(); renderTabs(); renderPanel(true); liveUpdate(); save(); } break; }
       case 'buffsToggle': buffsOpen = !buffsOpen; try { localStorage.setItem('hts-buffs-open', buffsOpen ? '1' : '0'); } catch (err) { /* private mode */ } AUD.play('click'); liveUpdate(); break;
       case 'lookScene': S.look = { ...(S.look || {}), scene: el.dataset.v }; AUD.play('click'); renderStage(true); save(); settings(); break;
       case 'lookSky': S.look = { ...(S.look || {}), sky: el.dataset.v }; AUD.play('click'); renderStage(true); save(); settings(); break;

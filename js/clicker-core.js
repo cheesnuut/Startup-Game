@@ -204,9 +204,38 @@
     const k = SC.stageIdx(s) + 1; if (k >= SC.STAGES.length) return null;
     return { k, stage: SC.STAGES[k], deposit: SC.moveDeposit(k), ready: s.earned >= SC.STAGES[k].at, rent: SC.RENT[k], rentNow: SC.RENT[k - 1] };
   };
+  // Galactic HQ has a rival claim: beat Elok (a made-up billionaire) in a tap duel for the deed first.
+  // Tug of war: each tap pulls 1 point your way, Elok pulls back on his own (harder over time); reach +goal before -goal or the time runs out.
+  // Hard on purpose: he starts at 5 pulls a second and gets 0.12 stronger every second, so you need ~10 taps a second (two thumbs).
+  SC.DUEL = { goal: 60, rex: 5, ramp: 0.12, secs: 25, rematch: 30 };
+  SC.needsDuel = (s, m) => !!(m && m.stage.id === 'galaxy' && !s.rexBeaten);
+  SC.duelStep = function (d, taps, dt) {
+    const frozen = d.frozen > 0; d.frozen = Math.max(0, (d.frozen || 0) - dt);
+    const rex = frozen ? 0 : SC.DUEL.rex + SC.DUEL.ramp * (SC.DUEL.secs - d.left);
+    d.pos = Math.max(-SC.DUEL.goal, Math.min(SC.DUEL.goal, d.pos + taps - rex * dt));
+    d.left = Math.max(0, d.left - dt);
+    d.result = d.pos >= SC.DUEL.goal ? 'won' : (d.pos <= -SC.DUEL.goal || d.left <= 0) ? 'lost' : null;
+    return d;
+  };
+  SC.newDuel = () => ({ pos: 0, left: SC.DUEL.secs, result: null, frozen: 0, used: {} });
+  // Two lifelines, once each per duel.
+  // They arrive after 8 seconds (you have to hold on until then).
+  //  - Grandma always helps: she grabs the deed (+12) and distracts Elok with cookies (he stops pulling for 2s).
+  //  - A miracle is a gamble: usually a big boost (+18, Elok frozen for 3s), sometimes "mysterious ways" and nothing happens.
+  SC.DUEL_HELP = { arriveAfter: 8, grandma: { pull: 12, freeze: 2 }, god: { pull: 18, freeze: 3, chance: 0.6 } };
+  SC.duelHelp = function (d, who, rng) {
+    const h = SC.DUEL_HELP[who];
+    if (!h || d.result || d.used[who] || SC.DUEL.secs - d.left < SC.DUEL_HELP.arriveAfter) return null;
+    d.used[who] = true;
+    if (who === 'god' && (rng || Math.random)() >= h.chance) return { who, worked: false };
+    d.pos = Math.min(SC.DUEL.goal, d.pos + h.pull); d.frozen = Math.max(d.frozen || 0, h.freeze);
+    if (d.pos >= SC.DUEL.goal) d.result = 'won';
+    return { who, worked: true };
+  };
+  SC.winDuel = (s) => { s.rexBeaten = true; s.duelWins = (s.duelWins || 0) + 1; };
   SC.moveUp = function (s) {
     const m = SC.nextMove(s);
-    if (!m || !m.ready || s.cash < m.deposit) return null;
+    if (!m || !m.ready || s.cash < m.deposit || SC.needsDuel(s, m)) return null;
     s.cash -= m.deposit; s.stage = m.k;
     SC.log(s, `Moved to ${m.stage.name} (deposit)`, -m.deposit);
     return m;
@@ -747,7 +776,7 @@
         { label: 'Panic and sell everything', run: (g) => { g.lose(0.15); return 'You sold at the very bottom. A classic. Lost 15% of your cash.'; } },
         { label: 'Stay calm and keep building', run: (g) => { g.buff('Steady hands', 1.5, 90); return 'Customers notice you are still here. Everything ×1.5 for 90s.'; } },
       ], tip: 'Real life tip: many great companies were built during downturns. Keep your runway, stay calm and keep shipping.' },
-    { id: 'rexpost', who: 'rocket', title: 'Rocket Rex posted about you', text: 'He replied "interesting" under your launch video. Nobody knows what it means.', min: (s) => s.earned >= 1e11,
+    { id: 'rexpost', who: 'rocket', title: 'Elok posted about you', text: 'He replied "interesting" under your launch video. Nobody knows what it means.', min: (s) => s.earned >= 1e11,
       choices: [
         { label: 'Reply with a meme', run: (g) => { if (g.chance(0.5)) { g.gain(g.secs(1800)); return 'He liked it and posted a rocket emoji. Sales go to the moon (you are already there).'; } g.lose(0.1); return 'He blocked you. His fans left 40,000 one-star reviews. Lost 10% of your cash.'; } },
         { label: 'Ignore it', run: (g) => { g.buff('Unbothered', 1.2, 60); return 'Smart. The internet forgot by lunchtime. Everything ×1.2 for 60s.'; } },
@@ -1048,9 +1077,10 @@
     ['fired', 'You\'re Fired!', 'Let a helper go.', (s) => (s.fired || 0) >= 1],
     ['aliens', 'Close Encounters', 'Hire an Alien Intern.', (s) => (s.owned.alien || 0) >= 1],
     ['dragon', 'Here Be Dragons', 'Hire an Office Dragon.', (s) => (s.owned.dragon || 0) >= 1],
+    ['deed', 'Deed of the Galaxy', 'Beat Elok in a tap duel.', (s) => (s.duelWins || 0) >= 1],
     ['wizard', 'Any Sufficiently Advanced Startup', 'Hire an Office Wizard.', (s) => (s.owned.wizard || 0) >= 1],
     ['babybulby', 'Proud Parent', 'Hire the Baby Bulbys.', (s) => (s.owned.babybulby || 0) >= 1],
-    ['mars', 'Beat Rocket Rex to Mars', 'Move into the Mars Colony.', (s) => SC.stageIdx(s) >= 6],
+    ['mars', 'Beat Elok to Mars', 'Move into the Mars Colony.', (s) => SC.stageIdx(s) >= 6],
     ['galaxy', 'Galaxy Brain', 'Open Galactic HQ.', (s) => SC.stageIdx(s) >= 7],
     ['hypetrain', 'All Aboard the Hype Train', 'Fill the hype meter.', (s) => ((s.hype || {}).trains || 0) >= 1],
     ['bulbyinc', 'Bulby Means Business', 'Incorporate Bulby.', (s) => s.upgrades.includes('corp1')],
@@ -1107,10 +1137,10 @@
     if (s.deals) n.push('Investor describes your company as "a rocket ship". You are not sure he has seen it.');
     if (s.earned > 1e6) n.push(`${s.name.toUpperCase()} NOW WORTH MORE THAN A MEDIUM-SIZED BOAT`);
     if (s.earned > 1e9) n.push('Experts confirm: you are officially a unicorn. Please stop asking them to check again.');
-    if (s.earned >= 1e11) n.push('Local billionaire Rocket Rex says he "basically invented" your Moon Base. Has not been invited.');
-    if (s.earned >= 1e11) n.push('Moon rent now payable in "Rex Bucks", says self-appointed landlord Rocket Rex. Nobody asked him.');
-    if (s.earned >= 1e13) n.push('ROCKET REX FURIOUS AFTER YOU REACH MARS FIRST. Renames his rocket "Actually I Was First".');
-    if (s.earned >= 1e15) n.push('Galactic HQ opens. Rocket Rex now claims he invented the galaxy. Galaxy declines to comment.');
+    if (s.earned >= 1e11) n.push('Local billionaire Elok says he "basically invented" your Moon Base. Has not been invited.');
+    if (s.earned >= 1e11) n.push('Moon rent now payable in "Elok Bucks", says self-appointed landlord Elok. Nobody asked him.');
+    if (s.earned >= 1e13) n.push('ELOK FURIOUS AFTER YOU REACH MARS FIRST. Renames his rocket "Actually I Was First".');
+    if (s.earned >= 1e15) n.push('Galactic HQ opens. Elok now claims he invented the galaxy. Galaxy declines to comment.');
     if (s.owned.alien) n.push('Alien Intern asks what a "weekend" is. Nobody at the startup knows either.');
     if (s.owned.clone) n.push('Founder and clone argue for 6 hours. Both win.');
     if (s.owned.timetravel) n.push('Time-Travel Consultant warns: "do NOT invest in self-driving horses".');
