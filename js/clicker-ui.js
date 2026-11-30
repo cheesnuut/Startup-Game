@@ -112,7 +112,7 @@
     move: [{ t: '#place', h: 'Time to move! :party:', p: 'Your company has outgrown this place. Tap this sign to see the new office. Moving costs a deposit and more rent, but everyone works 5% better with the extra space.' }],
     politics: [{ t: '[data-tab="politics"]', tab: 'politics', h: 'Politics? Politics! :podium:', p: 'You are rich enough to run for office. Each office gives your company a big perk, but you need voters to like you. Keep your approval up, or you get voted out.' }],
     hype: [{ t: '#hype', h: 'The Hype meter :bolt:', p: 'Every tap on me builds hype. Fill the meter and the Hype Train arrives: everyone earns ×3 for 12 seconds! Stop tapping and the hype fades, so tap in bursts.' }],
-    ipo: [{ t: '#goalBtn', h: 'You\'re a UNICORN! :unicorn:', p: 'Your company earned a billion, so you can go public whenever you like. Tap here (or open the Investors tab) to ring the bell. Going public cashes out your slice and starts a fresh company with Fame stars that make everything earn more forever.' }],
+    ipo: [{ t: '#goalBtn', h: 'You\'re a UNICORN! :unicorn:', p: 'Your company earned a billion, so you can go public whenever you like. Tap here to ring the bell whenever you like. Going public cashes out your slice and starts a fresh company with Fame stars that make everything earn more forever.' }],
   };
   let tutQ = [], tut = null;
   function queueTut(id) { if (S.tutorials.includes(id) || tutQ.includes(id)) return; tutQ.push(id); nextTut(); }
@@ -542,10 +542,7 @@
   }
   function viewInvest() {
     const t = now(), ready = SC.pitchReady(S, t);
-    const ipo = S.unlocked.ipo && S.earned >= SC.IPO_AT ? `<div class="card ipocard"><div class="pic">${ART.sprite.unicorn()}</div><div><h3>${ic('bell')} Go public (IPO)</h3>
-      <p class="hint" style="margin:0 0 8px">Your shares are worth about <b>${fmt(SC.valuation(S) * S.ownership / 100)}</b>. Ring the bell to win and start fresh with Fame stars.</p>
-      <button class="btn sun" data-act="ipo">Go public</button></div></div>` : '';
-    return `${ipo}<div class="card" style="display:flex;gap:14px;align-items:center">${pie(S.ownership)}<div><h3>Your slice of the pie</h3><p class="hint" style="margin:0">Pink is yours. Blue belongs to investors. Selling slices gets you cash now, but a smaller prize when you go public.</p></div></div>
+    return `<div class="card" style="display:flex;gap:14px;align-items:center">${pie(S.ownership)}<div><h3>Your slice of the pie</h3><p class="hint" style="margin:0">Pink is yours. Blue belongs to investors. Selling slices gets you cash now, but a smaller prize when you go public.</p></div></div>
       <p class="hint">${ready ? 'Investors are waiting. Pick one deal (or none!):' : `Investors are busy. Next pitch in <b data-live="cool"></b>.`}</p>
       ${SC.offers(S).map((o) => `<div class="card" style="display:flex;gap:12px;align-items:center"><div class="pic">${ART.investor[o.id]()}</div>
         <div class="info"><b>${o.name}</b><p>${o.blurb}</p><p>Offers <b class="plus">${fmt(o.amount)}</b> for <b>${o.pct}%</b> of your company</p>
