@@ -144,7 +144,9 @@ export default {
     if (url.pathname === '/api/feedback/status') {
       // Safe to show: only whether things are configured, never the address itself.
       const st = await env.HALL.get(env.HALL.idFromName('hall-of-fame')).emailStatus();
-      return json({ emailSender: !!env.FEEDBACK_EMAIL, destinationSecret: !!env.FEEDBACK_TO, waitingToSend: st.waiting, lastAttempt: st.last });
+      // Setting names only (never values), to spot typos like a trailing space in a secret's name.
+      const settings = Object.keys(env).filter((k) => !['ASSETS', 'HALL'].includes(k)).sort();
+      return json({ emailSender: !!env.FEEDBACK_EMAIL, destinationSecret: !!env.FEEDBACK_TO, settingNames: settings, waitingToSend: st.waiting, lastAttempt: st.last });
     }
     if (url.pathname !== '/api/hall') return url.pathname.startsWith('/api/') ? json({ error: 'Not found.' }, 404) : env.ASSETS.fetch(request);
     const hall = env.HALL.get(env.HALL.idFromName('hall-of-fame'));
