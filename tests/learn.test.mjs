@@ -1,0 +1,28 @@
+// node --test tests/: the Learn guides build, have real content, and every internal link resolves.
+import test from 'node:test';
+import assert from 'node:assert';
+import { mkdtempSync, readFileSync, readdirSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { buildLearn } from '../scripts/build-learn.mjs';
+
+test('the Learn guides build into real pages with working links', () => {
+  const out = mkdtempSync(`${tmpdir()}/learn-`);
+  const guides = buildLearn(out);
+  assert.ok(guides.length >= 8, 'at least eight guides');
+  const pages = new Set(['/', '/learn/', '/privacy', '/classic/', ...guides.map((g) => `/learn/${g.slug}`)]);
+  for (const g of guides) {
+    const words = g.body.split(/\s+/).length;
+    assert.ok(words >= 450, `${g.slug} has real substance (${words} words)`);
+    const html = readFileSync(`${out}/learn/${g.slug}.html`, 'utf8');
+    assert.ok(html.includes(`<link rel="canonical" href="https://howtostartup.party/learn/${g.slug}">`));
+    assert.ok(!/claude|anthropic/i.test(html));
+    for (const [, href] of html.matchAll(/href="(\/[^"#]*)"/g)) {
+      if (/\.(svg|png|jpg|css|js)$/.test(href)) continue;
+      assert.ok(pages.has(href), `${g.slug} links to ${href}, which doesn't exist`);
+    }
+  }
+  assert.ok(existsSync(`${out}/learn/index.html`) && existsSync(`${out}/sitemap.xml`) && existsSync(`${out}/robots.txt`));
+  const ui = readFileSync(new URL('../js/clicker-ui.js', import.meta.url), 'utf8');
+  for (const g of guides) assert.ok(ui.includes(`['${g.slug}',`), `the in-game menu lists ${g.slug}`);
+  assert.ok(readdirSync(`${out}/learn`).length === guides.length + 1);
+});

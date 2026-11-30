@@ -670,7 +670,7 @@
     const el = e.target.closest('[data-tab],[data-buy],[data-fire],[data-up],[data-camp],[data-qty],[data-act],#menuBtn');
     if (!el) return;
     const t = now();
-    if (el.id === 'menuBtn') return settings();
+    if (el.id === 'menuBtn') return menuModal();
     if (el.dataset.tab) { tab = el.dataset.tab; renderPanel(true); $('pane').scrollTop = 0; return; }
     if (el.dataset.qty) { if (el.dataset.qty === 'fire') fireMode = !fireMode; else { fireMode = false; S.buyQty = Number(el.dataset.qty); } AUD.play('click'); renderPanel(true); return; }
     if (el.dataset.fire) { fireAsk(el.dataset.fire); return; }
@@ -735,6 +735,7 @@
       }
       case 'ipo': ipoModal(); break;
       case 'goal': AUD.play('click'); goalModal(); break;
+      case 'settings': settings(); break;
       case 'move': moveModal(); if (tut && tut.id === 'move') endTutStep(); break;
       case 'moveYes': { const m = SC.moveUp(S); if (m) { closeModal(true); renderStage(); renderTabs(); renderPanel(true); liveUpdate(); save(); } break; }
       case 'buffsToggle': buffsOpen = !buffsOpen; try { localStorage.setItem('hts-buffs-open', buffsOpen ? '1' : '0'); } catch (err) { /* private mode */ } AUD.play('click'); liveUpdate(); break;
@@ -1086,6 +1087,33 @@
       <p class="tip">${ic('bulb')} Real life: ${esc(r.tip)}</p><div class="btns"><button class="btn" data-act="close">Phew</button></div>`);
   }
 
+  // ---------------------------------------------------------------- the ☰ menu
+  const GUIDES = [
+    ['start-here', 'How to start a startup: the whole journey'],
+    ['find-an-idea', 'How to find an idea people actually want'],
+    ['talk-to-customers', 'How to talk to customers without fooling yourself'],
+    ['build-a-first-version', 'Build a simple first version (with AI\'s help)'],
+    ['money-basics', 'Money basics: runway, burn, pricing and profit'],
+    ['set-up-the-business', 'Setting up the business: registering, banking, taxes'],
+    ['first-customers', 'How to get your first 100 customers'],
+    ['raising-money', 'Should you raise money? Investors explained'],
+    ['first-hires', 'Your first hires (and when AI is enough)'],
+  ];
+  function menuModal() {
+    AUD.play('click');
+    openModal(`<h2>${ic('menu')} Menu</h2>
+      <div class="menulist">
+        <button data-act="close">${ic('bulb')} Back to the game</button>
+        <button data-act="goal">${ic('flag')} How to win</button>
+        <button data-act="hall">${ic('trophy')} Hall of Fame</button>
+        <button data-act="settings">${ic('gear')} Settings and sound</button>
+      </div>
+      <h3>${ic('book')} Learn how real startups work</h3>
+      <p class="hint" style="text-align:left">Short, plain-English guides to starting a real business. No jargon, no fluff.</p>
+      <ul class="learnlist">${GUIDES.map(([slug, title]) => `<li><a href="learn/${slug}">${esc(title)}</a></li>`).join('')}</ul>
+      <div class="menulist"><a href="learn/">${ic('book')} All guides</a><a href="classic/">${ic('scroll')} Classic mode (detailed simulator)</a><a href="privacy">${ic('detective')} Privacy policy</a></div>`);
+    modal.querySelector('.modal').classList.add('menu');
+  }
   function settings() {
     const A = AUD.settings;
     const sw = (act, on, label) => `<button class="switch" role="switch" aria-checked="${on}" data-act="${act}"><span>${label}</span><i aria-hidden="true"></i><b>${on ? 'On' : 'Off'}</b></button>`;
@@ -1102,7 +1130,7 @@
       <div class="btns"><button class="btn" data-act="rename">Save name</button><button class="btn white" data-act="close">Back to work</button></div>
       <div class="btns" style="margin-top:12px"><button class="btn sun" data-act="hall">${ic('trophy')} Hall of Fame</button></div>
       <div id="resetZone" style="margin-top:16px"><button class="btn white" data-act="reset1">Start over</button></div>
-      <p class="hint" style="margin-top:12px"><b>How to Startup</b> · Progress saves automatically on this device. All money is pretend. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`);
+      <p class="hint" style="margin-top:12px"><b>How to Startup</b> · Progress saves automatically on this device. All money is pretend. <a href="privacy">Privacy policy</a></p>`);
   }
   function ipoModal() {
     const pay = SC.valuation(S) * S.ownership / 100, stars = Math.max(1, SC.starsFor(S));
@@ -1138,7 +1166,7 @@
     const fresh = !S;
     if (fresh) { S = SC.newState('My Startup'); S.visited = []; S.created = now(); }
     renderIdea(false);
-    $('menuBtn').innerHTML = ic('gear');
+    $('menuBtn').innerHTML = ic('menu');
     $('autoFinger').innerHTML = ic('pointer');
     $('tapHint').innerHTML = `Tap anywhere to work on your idea ${ic('pointer')}`;
     $('coName').textContent = S.name;

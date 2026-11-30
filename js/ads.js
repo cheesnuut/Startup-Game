@@ -16,5 +16,5 @@
   document.head.appendChild(s);
   (window.adsbygoogle = window.adsbygoogle || []).push({});
   bar.hidden = false;
-  document.getElementById('app').classList.add('with-ad');
+  const app = document.getElementById('app'); if (app) app.classList.add('with-ad');
 })();

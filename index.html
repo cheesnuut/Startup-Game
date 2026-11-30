@@ -39,18 +39,18 @@ html,body{height:100%;margin:0}
 body{background:var(--sky);color:var(--ink);font:16px/1.45 Nunito,ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-weight:600;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
 h1,h2,h3,.num{font-family:Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:-.01em;line-height:1.1;margin:0}
-#app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
-.top{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--sun);border-bottom:3px solid var(--ink)}
+#app{height:100%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.top{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--sun);border-bottom:3px solid var(--ink)}
 .co{flex:1;min-width:0}
-.co h1{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.co small{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co h1{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .money{text-align:right}
-#cash{font-size:clamp(26px,6vw,36px);font-weight:700;white-space:nowrap}
-#cps{font-size:13px;color:var(--muted);white-space:nowrap}
-.iconbtn{width:44px;height:44px;border-radius:14px;border:3px solid var(--ink);background:#fff;box-shadow:0 3px 0 var(--ink);font-size:20px;display:grid;place-items:center;flex:none}
-.iconbtn svg{width:28px;height:28px}
+#cash{font-size:clamp(20px,5vw,30px);font-weight:700;white-space:nowrap}
+#cps{font-size:12px;color:var(--muted);white-space:nowrap}
+.iconbtn{width:40px;height:40px;border-radius:12px;border:3px solid var(--ink);background:#fff;box-shadow:0 3px 0 var(--ink);font-size:20px;display:grid;place-items:center;flex:none}
+.iconbtn svg{width:24px;height:24px}
 .iconbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
-.ticker{background:var(--ink);color:#fff;font-size:14px;padding:7px 16px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:grab}
+.ticker{background:var(--ink);color:#fff;font-size:13px;padding:5px 12px;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:grab}
 .ticker::-webkit-scrollbar{display:none}
 #news{display:inline-block;padding-right:24px}
 .world{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
@@ -90,10 +90,16 @@ button.place svg{width:18px;height:18px}
 .headlines svg{width:16px;height:16px;vertical-align:-3px}
 .headlines .love{background:#e6f9ee}.headlines .hate{background:#ffe3e3}
 .ipocard{display:flex;gap:12px;align-items:center;background:#fff6cc}.ipocard h3{margin:0 0 4px}.ipocard h3 svg{width:1.1em;height:1.1em;vertical-align:-3px}
-.adbar{display:flex;align-items:center;justify-content:center;gap:6px;height:58px;padding:4px 0 calc(4px + env(safe-area-inset-bottom));border-top:3px solid var(--ink);background:#fff8e1;overflow:hidden}
+.adbar{display:flex;align-items:center;justify-content:center;gap:6px;height:54px;padding:2px 0;border-bottom:3px solid var(--ink);background:#fff8e1;overflow:hidden}
 .adbar[hidden]{display:none}
 .adlabel{font:600 10px Nunito,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 .adslot{width:320px;height:50px;max-width:calc(100% - 40px);overflow:hidden}
+.menu .menulist{display:grid;gap:8px;margin:6px 0 12px}
+.menu .menulist a,.menu .menulist button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--ink);font:600 16px Fredoka,sans-serif;color:var(--ink);text-decoration:none;text-align:left}
+.menu .menulist svg{width:22px;height:22px;flex:none}
+.menu .learnlist{display:grid;gap:4px;margin:4px 0 12px;padding:0;list-style:none;text-align:left}
+.menu .learnlist a{display:block;padding:7px 10px;border-radius:10px;background:#fff6cc;color:var(--ink);text-decoration:none;font-size:15px}
+.menu h3{text-align:left;margin:10px 0 4px}
 .goal-btn{position:absolute;z-index:3;left:12px;top:54px;display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);overflow:hidden;background:#fff;border:3px solid var(--ink);border-radius:99px;padding:4px 12px 4px 8px;font:600 14px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer;isolation:isolate}
 .goal-btn svg{width:20px;height:20px;flex:none}
 .goal-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -306,11 +312,26 @@ button.row.firing.trouble:not(:disabled){background:#ffe3e3;border-color:#ff4f6d
   .world.open .stage{border-right:0;border-bottom:3px solid var(--ink)}
   .world.open #bulby{width:clamp(130px,29vh,230px);top:55%}
   .world.open .tap-hint{display:none}
-  .place{font-size:12px;top:8px;left:8px}
-  .goal-btn{font-size:12px;top:44px;left:8px}
-  #buffs{top:84px;left:8px;max-height:calc(100% - 90px)}
-  .idea-tag{right:8px}
-  #toasts{top:calc(96px + env(safe-area-inset-top))}
+  .top{padding:4px 8px;gap:8px}
+  .co h1{font-size:15px}.co small{font-size:11px}
+  #cash{font-size:20px}#cps{font-size:11px}
+  .iconbtn{width:34px;height:34px;border-radius:10px;border-width:2.5px;box-shadow:0 2px 0 var(--ink)}.iconbtn svg{width:20px;height:20px}
+  .ticker{font-size:12px;padding:3px 10px}
+  .place{font-size:12px;top:6px;left:6px;padding:2px 10px;border-width:2.5px}
+  button.place svg{width:15px;height:15px}
+  .goal-btn{font-size:12px;top:38px;left:6px;padding:2px 10px 2px 6px;border-width:2.5px}
+  .goal-btn svg{width:16px;height:16px}
+  #buffs{top:70px;left:6px;max-height:calc(100% - 76px)}
+  .buffs-head,.buff{font-size:12px;padding:2px 8px;border-width:2.5px}
+  .idea-tag{right:6px}
+  .tabs{padding:8px 8px 0;gap:4px}
+  .tab{min-height:38px;padding:5px 11px;font-size:14px;border-width:2.5px}
+  .tab svg{width:18px;height:18px}
+  .pane{padding:10px}
+  .hype{width:22px;right:8px}
+  .idea-tag{font-size:12px;padding:2px 10px;border-width:2.5px;max-width:calc(100% - 158px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;top:6px}
+  .idea-tag svg{width:15px;height:15px;vertical-align:-3px}
+  #toasts{top:calc(70px + env(safe-area-inset-top))}
   .toast{font-size:13px;padding:6px 12px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -319,10 +340,11 @@ button.row.firing.trouble:not(:disabled){background:#ffe3e3;border-color:#ff4f6d
 <body>
 <div id="app">
   <header class="top">
+    <button class="iconbtn" id="menuBtn" aria-label="Menu" aria-haspopup="dialog"></button>
     <div class="co"><h1 id="coName">My Startup</h1><small id="owner">You own 100% of it</small></div>
     <div class="money"><div id="cash" class="num">$0</div><div id="cps">tap Bulby to start</div></div>
-    <button class="iconbtn" id="menuBtn" aria-label="Settings"></button>
   </header>
+  <aside class="adbar" id="adbar" hidden aria-label="Advertisement"><span class="adlabel">Ad</span><div class="adslot"></div></aside>
   <div class="ticker" aria-live="off"><span id="news">BREAKING: Local person has an idea. Neighbours unimpressed.</span></div>
   <div class="world" id="world">
     <section class="stage" id="stage" aria-label="Your office">
@@ -342,7 +364,6 @@ button.row.firing.trouble:not(:disabled){background:#ffe3e3;border-color:#ff4f6d
       <div class="pane" id="pane"></div>
     </section>
   </div>
-  <aside class="adbar" id="adbar" hidden aria-label="Advertisement"><span class="adlabel">Ad</span><div class="adslot"></div></aside>
 </div>
 <div id="toasts" aria-live="polite"></div>
 <script src="js/ads-config.js"></script>
