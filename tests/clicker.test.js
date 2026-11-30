@@ -466,4 +466,6 @@ test('autoclickers you buy once keep tapping forever and stack with the rented o
   s.earned = 1e9; assert.ok(SC.availableUpgrades(s).some((u) => u.id === 'autohand'), 'each one leads to the next');
   s.cash = 1e10; SC.buyUpgrade(s, 'autohand'); assert.equal(SC.autoRate(s), 7);
   SC.runCampaign(s, 'robotfinger', () => 0); assert.equal(SC.autoRate(s), 7 + SC.CAMPAIGNS.robotfinger[1], 'rented ones add on top');
+  assert.ok(!SC.UPGRADES.some((u) => u.kind === 'auto' && /farm/i.test(u.name)), 'the click farm is rent-only');
+  assert.ok(SC.CAMPAIGNS.clickfarm, 'and still a boost');
 });

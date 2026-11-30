@@ -459,7 +459,7 @@
         <div class="btns"><button class="btn" data-act="close">Concede gracefully</button></div>`);
     }
   }
-  function boostArt(u) { return u.kind === 'auto' ? (u.rate >= 30 ? ART.real.clickfarm() : ART.real.robotfinger()) : u.kind === 'autopay' ? ART.icon.bill() : u.kind === 'hire' ? ART.sprite[u.target]() : u.kind === 'all' ? ART.sprite.unicorn() : u.idea ? ART.idea[u.idea]() : ART.idea[SC.ideaLevel(S)](); }
+  function boostArt(u) { return u.kind === 'auto' ? ART.real.robotfinger() : u.kind === 'autopay' ? ART.icon.bill() : u.kind === 'hire' ? ART.sprite[u.target]() : u.kind === 'all' ? ART.sprite.unicorn() : u.idea ? ART.idea[u.idea]() : ART.idea[SC.ideaLevel(S)](); }
   function viewBoosts() {
     const av = SC.availableUpgrades(S);
     const moves = av.filter((u) => u.real), ups = av.filter((u) => !u.real);
