@@ -204,35 +204,51 @@
     const k = SC.stageIdx(s) + 1; if (k >= SC.STAGES.length) return null;
     return { k, stage: SC.STAGES[k], deposit: SC.moveDeposit(k), ready: s.earned >= SC.STAGES[k].at, rent: SC.RENT[k], rentNow: SC.RENT[k - 1] };
   };
-  // Galactic HQ has a rival claim: beat Elok (a made-up billionaire) in a tap duel for the deed first.
-  // Tug of war: each tap pulls 1 point your way, Elok pulls back on his own (harder over time); reach +goal before -goal or the time runs out.
-  // Hard on purpose: he starts at 5 pulls a second and gets 0.12 stronger every second, so you need ~10 taps a second (two thumbs).
+  // Galactic HQ has a rival claim: beat Elok (a made-up billionaire) in a space battle for the deed first.
+  // Your eye lasers and his satellite AI's beam push against each other. Each tap pushes 1 point (more with Grandma's bribe);
+  // he pushes back on his own and gets stronger every second. Reach +goal before -goal or the time runs out.
   SC.DUEL = { goal: 60, rex: 5, ramp: 0.12, secs: 25, rematch: 30 };
+  //  - Grandma shows up in about half of battles, part-way through. Her cookie bribe works half the time: taps count ×1.5 after that.
+  //  - Divine help is rare: in some battles only, when you're close to losing, you can pray. Jesus arrives with a space ray and you win.
+  SC.DUEL_HELP = { grandmaChance: 0.5, grandmaFrom: 6, grandmaTo: 14, bribeChance: 0.5, bribeMult: 1.5, prayChance: 0.35, prayBelow: -0.5, prayLastSecs: 6 };
   SC.needsDuel = (s, m) => !!(m && m.stage.id === 'galaxy' && !s.rexBeaten);
+  SC.newDuel = (rng) => {
+    rng = rng || Math.random; const H = SC.DUEL_HELP;
+    return { pos: 0, left: SC.DUEL.secs, result: null, mult: 1, used: {},
+      grandmaAt: rng() < H.grandmaChance ? H.grandmaFrom + rng() * (H.grandmaTo - H.grandmaFrom) : null,
+      canPray: rng() < H.prayChance };
+  };
+  SC.duelElapsed = (d) => SC.DUEL.secs - d.left;
+  SC.grandmaHere = (d) => d.grandmaAt != null && !d.used.grandma && SC.duelElapsed(d) >= d.grandmaAt;
+  /** Close to losing: pushed most of the way back, or the clock is nearly out and you're still short. */
+  SC.nearLosing = (d) => d.pos <= SC.DUEL_HELP.prayBelow * SC.DUEL.goal || (d.left <= SC.DUEL_HELP.prayLastSecs && d.pos < SC.DUEL.goal * 0.6);
+  SC.prayReady = (d) => d.canPray && !d.used.god && !d.result && SC.nearLosing(d);
   SC.duelStep = function (d, taps, dt) {
-    const frozen = d.frozen > 0; d.frozen = Math.max(0, (d.frozen || 0) - dt);
-    const rex = frozen ? 0 : SC.DUEL.rex + SC.DUEL.ramp * (SC.DUEL.secs - d.left);
-    d.pos = Math.max(-SC.DUEL.goal, Math.min(SC.DUEL.goal, d.pos + taps - rex * dt));
+    if (d.result) return d;
+    const rex = SC.DUEL.rex + SC.DUEL.ramp * SC.duelElapsed(d);
+    d.pos = Math.max(-SC.DUEL.goal, Math.min(SC.DUEL.goal, d.pos + taps * d.mult - rex * dt));
     d.left = Math.max(0, d.left - dt);
     d.result = d.pos >= SC.DUEL.goal ? 'won' : (d.pos <= -SC.DUEL.goal || d.left <= 0) ? 'lost' : null;
     return d;
   };
-  SC.newDuel = () => ({ pos: 0, left: SC.DUEL.secs, result: null, frozen: 0, used: {} });
-  // Two lifelines, once each per duel.
-  // They arrive after 8 seconds (you have to hold on until then).
-  //  - Grandma always helps: she grabs the deed (+12) and distracts Elok with cookies (he stops pulling for 2s).
-  //  - A miracle is a gamble: usually a big boost (+18, Elok frozen for 3s), sometimes "mysterious ways" and nothing happens.
-  SC.DUEL_HELP = { arriveAfter: 8, grandma: { pull: 12, freeze: 2 }, god: { pull: 18, freeze: 3, chance: 0.6 } };
+  /** who: 'grandma' (a 50/50 cookie bribe) or 'god' (only when prayReady: an instant win). */
   SC.duelHelp = function (d, who, rng) {
-    const h = SC.DUEL_HELP[who];
-    if (!h || d.result || d.used[who] || SC.DUEL.secs - d.left < SC.DUEL_HELP.arriveAfter) return null;
-    d.used[who] = true;
-    if (who === 'god' && (rng || Math.random)() >= h.chance) return { who, worked: false };
-    d.pos = Math.min(SC.DUEL.goal, d.pos + h.pull); d.frozen = Math.max(d.frozen || 0, h.freeze);
-    if (d.pos >= SC.DUEL.goal) d.result = 'won';
-    return { who, worked: true };
+    if (d.result) return null;
+    if (who === 'grandma') {
+      if (!SC.grandmaHere(d)) return null;
+      d.used.grandma = true;
+      const worked = (rng || Math.random)() < SC.DUEL_HELP.bribeChance;
+      if (worked) d.mult = SC.DUEL_HELP.bribeMult;
+      return { who, worked };
+    }
+    if (who === 'god') {
+      if (!SC.prayReady(d)) return null;
+      d.used.god = true; d.pos = SC.DUEL.goal; d.result = 'won'; d.miracle = true;
+      return { who, worked: true };
+    }
+    return null;
   };
-  SC.winDuel = (s) => { s.rexBeaten = true; s.duelWins = (s.duelWins || 0) + 1; };
+  SC.winDuel = (s, d) => { s.rexBeaten = true; s.duelWins = (s.duelWins || 0) + 1; if (d && d.miracle) s.miracles = (s.miracles || 0) + 1; };
   SC.moveUp = function (s) {
     const m = SC.nextMove(s);
     if (!m || !m.ready || s.cash < m.deposit || SC.needsDuel(s, m)) return null;
@@ -1077,7 +1093,8 @@
     ['fired', 'You\'re Fired!', 'Let a helper go.', (s) => (s.fired || 0) >= 1],
     ['aliens', 'Close Encounters', 'Hire an Alien Intern.', (s) => (s.owned.alien || 0) >= 1],
     ['dragon', 'Here Be Dragons', 'Hire an Office Dragon.', (s) => (s.owned.dragon || 0) >= 1],
-    ['deed', 'Deed of the Galaxy', 'Beat Elok in a tap duel.', (s) => (s.duelWins || 0) >= 1],
+    ['deed', 'Deed of the Galaxy', 'Beat Elok in the space battle.', (s) => (s.duelWins || 0) >= 1],
+    ['miracle', 'A Literal Miracle', 'Get help from above in the space battle.', (s) => (s.miracles || 0) >= 1],
     ['wizard', 'Any Sufficiently Advanced Startup', 'Hire an Office Wizard.', (s) => (s.owned.wizard || 0) >= 1],
     ['babybulby', 'Proud Parent', 'Hire the Baby Bulbys.', (s) => (s.owned.babybulby || 0) >= 1],
     ['mars', 'Beat Elok to Mars', 'Move into the Mars Colony.', (s) => SC.stageIdx(s) >= 6],

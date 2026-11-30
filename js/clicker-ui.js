@@ -154,53 +154,67 @@
     if (html !== placeHtml) { placeHtml = html; $('place').innerHTML = html; $('place').classList.toggle('ready', ready); }
     if (ready && S.moveNotified !== mv.k) { S.moveNotified = mv.k; toast(`:party: You can afford to move to ${mv.stage.name}! Tap the place sign.`); AUD.play('unlock'); queueTut('move'); }
   }
-  // ---------------------------------------------------------------- the duel with Elok for Galactic HQ
+  // ---------------------------------------------------------------- the space battle with Elok for Galactic HQ
   let duel = null, duelTaps = 0, duelTimer = 0, duelLast = 0, rematchAt = 0;
   function duelIntro() {
     const wait = Math.ceil(rematchAt - Date.now() / 1000);
     AUD.play('uhoh');
-    openModal(`<div class="duelfaces"><div>${ART.idea[SC.ideaLevel(S)]()}</div><b>VS</b><div>${ART.sprite.rocket()}</div></div>
+    openModal(`<div class="duelfaces"><div>${ART.idea[SC.ideaLevel(S)]()}</div><b>VS</b><div class="elok">${ART.sprite.rocket()}<span>${ART.satai()}</span></div></div>
       <h2>Elok claims the galaxy!</h2>
-      <p>"Actually, I called dibs on this galaxy in 2019," says Elok, the (made-up) billionaire next door. He won't hand over the deed without a fight.</p>
-      <p><b>Tap duel:</b> tap as fast as you can to pull the deed your way. Elok pulls back on his own, and <b>he gets stronger every second</b>. Get it all the way to your side within ${SC.DUEL.secs} seconds. Warning: he's strong. Use two thumbs!</p>
-      <div class="btns">${wait > 0 ? `<button class="btn" disabled>Rematch in ${wait}s</button>` : `<button class="btn pink" data-act="duelStart">${ic('bolt')} Fight for the deed!</button>`}<button class="btn white" data-act="close">Not now</button></div>`);
+      <p>"Actually, I called dibs on this galaxy in 2019," says Elok, the (made-up) billionaire next door. He's brought his <b>satellite AI</b>, and he won't hand over the deed without a fight.</p>
+      <p><b>Space battle:</b> every tap fires <b>lasers from your eyes</b>. Push your beam all the way into his satellite within ${SC.DUEL.secs} seconds. He fights back on his own and <b>gets stronger every second</b>. Use two thumbs!</p>
+      <div class="btns">${wait > 0 ? `<button class="btn" disabled>Rematch in ${wait}s</button>` : `<button class="btn pink" data-act="duelStart">${ic('bolt')} Fire the eye lasers!</button>`}<button class="btn white" data-act="close">Not now</button></div>`);
   }
   function duelStart() {
     duel = SC.newDuel(); duelTaps = 0; duelLast = performance.now();
-    openModal(`<div class="duelfaces"><div>${ART.idea[SC.ideaLevel(S)]()}</div><b id="duelTime">${SC.DUEL.secs}s</b><div>${ART.sprite.rocket()}</div></div>
-      <div class="tug"><i id="duelBar"></i><span class="deed" id="duelDeed">${ic('scroll')}</span></div>
-      <p class="hint" style="text-align:center">You ←  pull the deed  → Elok</p>
+    openModal(`<div class="arena" id="arena">
+        <div class="fighter me" id="meF">${ART.idea[SC.ideaLevel(S)]()}</div>
+        <div class="beams"><i class="beam mine" id="beamMine"></i><i class="beam his" id="beamHis"></i><span class="clash" id="clash"></span></div>
+        <div class="fighter foe">${ART.satai()}<span class="pilot">${ART.sprite.rocket()}</span></div>
+        <b class="timer" id="duelTime">${SC.DUEL.secs}s</b>
+        <div class="cameo" id="cameo" hidden></div>
+      </div>
+      <p class="hint" style="text-align:center;margin:4px 0">Your eye lasers ←  push  → Elok's satellite AI</p>
       <p class="duelmsg" id="duelMsg" role="status"></p>
-      <div class="btns"><button class="btn pink huge" id="duelHit" data-act="duelHit">TAP! TAP! TAP!</button></div>
-      <div class="lifelines"><button class="btn white" id="helpGrandma" data-act="duelHelp" data-who="grandma" disabled><span class="mini">${ART.sprite.granny()}</span> Call Grandma</button>
-      <button class="btn white" id="helpGod" data-act="duelHelp" data-who="god" disabled>${ic('sparkle')} Pray for a miracle</button></div>
-      <p class="hint" id="helpNote" style="text-align:center;margin:4px 0 0">Help is on the way… hold on for ${SC.DUEL_HELP.arriveAfter} seconds! Each helper can only be called once.</p>`);
+      <div class="btns"><button class="btn pink huge" id="duelHit" data-act="duelHit">PEW! PEW! PEW!</button></div>
+      <div class="lifelines"><button class="btn sun" id="helpGrandma" data-act="duelHelp" data-who="grandma" hidden><span class="mini">${ART.sprite.granny()}</span> Grandma's here! Let her bribe Elok</button>
+      <button class="btn pray" id="helpGod" data-act="duelHelp" data-who="god" hidden>${ic('sparkle')} You're losing… pray for help</button></div>`);
+    modal.querySelector('.modal').classList.add('battle');
     clearInterval(duelTimer);
     duelTimer = setInterval(() => {
       if (!duel || !$('duelHit')) { clearInterval(duelTimer); duel = null; return; }
       const t = performance.now(), dt = (t - duelLast) / 1000; duelLast = t;
       SC.duelStep(duel, duelTaps, dt); duelTaps = 0;
-      const pct = (duel.pos + SC.DUEL.goal) / (2 * SC.DUEL.goal) * 100;
-      $('duelBar').style.width = `${100 - pct}%`; $('duelDeed').style.left = `${100 - pct}%`; $('duelTime').textContent = `${Math.ceil(duel.left)}s`;
-      if (SC.DUEL.secs - duel.left >= SC.DUEL_HELP.arriveAfter && !duel.helpReady) {
-        duel.helpReady = true; ['grandma', 'god'].forEach((w) => { const b = $(w === 'grandma' ? 'helpGrandma' : 'helpGod'); if (b && !duel.used[w]) b.disabled = false; });
-        const n = $('helpNote'); if (n) n.textContent = 'Help has arrived! Each helper can only be called once.'; AUD.play('boop');
-      }
-      if (duel.result) { clearInterval(duelTimer); duelEnd(duel.result); }
+      duelDraw();
+      if (duel.result) { clearInterval(duelTimer); setTimeout(() => duelEnd(duel && duel.result || 'lost'), duel.miracle ? 1600 : 250); }
     }, 50);
   }
+  function duelDraw() {
+    const pct = (duel.pos + SC.DUEL.goal) / (2 * SC.DUEL.goal) * 100;
+    $('beamMine').style.width = `${pct}%`; $('beamHis').style.width = `${100 - pct}%`; $('clash').style.left = `${pct}%`;
+    $('duelTime').textContent = `${Math.ceil(duel.left)}s`;
+    $('arena').classList.toggle('danger', SC.nearLosing(duel));
+    const g = $('helpGrandma'); if (g) g.hidden = !SC.grandmaHere(duel);
+    const p = $('helpGod');
+    if (p) {
+      const show = SC.prayReady(duel);
+      if (show && p.hidden) { AUD.play('magic'); $('duelMsg').textContent = 'Things look bad… but something is glowing above you.'; }
+      p.hidden = !show;
+    }
+  }
   function duelEnd(result) {
-    duel = null;
-    if (result === 'won') {
-      SC.winDuel(S); AUD.play('fanfare'); confetti(120);
-      setTimeout(() => phone(ART.sprite.rocket(), 'Elok', 'Fine. FINE. Keep your galaxy. I\'m going to go buy a better one. You\'ve never heard of it.'), 2500);
-      openModal(`<div class="art">${ART.icon.galaxy()}</div><h2>The deed is yours!</h2><p>You out-tapped Elok. He signed the deed, sulked, and flew off in a huff. Galactic HQ is ready for you.</p>
+    const miracle = duel && duel.miracle, won = result === 'won', d = duel; duel = null;
+    if (won) {
+      SC.winDuel(S, d); AUD.play('fanfare'); confetti(120);
+      setTimeout(() => phone(ART.sprite.rocket(), 'Elok', miracle ? 'Okay that is NOT fair. You brought a guy with a SPACE RAY. I\'m telling everyone. Fine, keep the galaxy.' : 'Fine. FINE. Keep your galaxy. I\'m going to go buy a better one. You\'ve never heard of it.'), 2500);
+      openModal(`<div class="art">${miracle ? ART.jesus() : ART.icon.galaxy()}</div><h2>${miracle ? 'Saved by a miracle!' : 'The deed is yours!'}</h2>
+        <p>${miracle ? 'A blinding light, a space ray, and Elok\'s satellite AI is a smoking pile of bolts. He signed the deed with shaking hands.' : 'Your eye lasers fried his satellite AI. Elok signed the deed, sulked, and flew off in a huff.'} Galactic HQ is ready for you.</p>
         <div class="btns"><button class="btn sun" data-act="moveYes">${ic('galaxy')} Move into Galactic HQ</button><button class="btn white" data-act="close">Later</button></div>`);
       save();
     } else {
       rematchAt = Date.now() / 1000 + SC.DUEL.rematch; AUD.play('sad');
-      openModal(`<div class="art">${ART.sprite.rocket()}</div><h2>Elok keeps the deed (for now)</h2><p>He posted a victory selfie with the deed. Nobody liked it. You kept your deposit, so rest your thumbs and try again in ${SC.DUEL.rematch} seconds.</p>
-        <p class="tip">${ic('bulb')} Tip: he gets stronger the longer it goes, so go all-out from the very first second. Two thumbs, phone flat on the table!</p>
+      openModal(`<div class="art">${ART.satai()}</div><h2>Elok's satellite AI wins (for now)</h2><p>Your eyes need a rest. Elok posted a victory selfie with the deed. Nobody liked it. You kept your deposit, so try again in ${SC.DUEL.rematch} seconds.</p>
+        <p class="tip">${ic('bulb')} Tip: he gets stronger every second, so go all-out from the start. Two thumbs, phone flat on the table. And keep an eye out for Grandma…</p>
         <div class="btns"><button class="btn" data-act="close">I\'ll be back</button></div>`);
     }
   }
@@ -213,7 +227,7 @@
       <table class="money"><tr><td>Deposit (one-off)</td><td class="minus">${fmt(mv.deposit)}</td></tr>
       <tr><td>Rent</td><td>${fmt(mv.rentNow)} → <b class="minus">${fmt(mv.rent)}</b>/day</td></tr>
       <tr class="sum"><td>Bonus</td><td class="plus">Everyone +${Math.round((SC.MOVE_PERK - 1) * 100)}%, forever</td></tr></table>
-      ${mv.ready && SC.needsDuel(S, mv) ? `<p class="tip">${ic('eek')} Elok also claims this galaxy. You'll have to win a tap duel for the deed first.</p>` : ''}
+      ${mv.ready && SC.needsDuel(S, mv) ? `<p class="tip">${ic('eek')} Elok also claims this galaxy. You'll have to beat him in a space battle for the deed first.</p>` : ''}
       ${mv.ready && mv.stage.id === 'tower' ? `<p class="tip">${ic('trophy')} Moving into Skyscraper HQ also starts the road to a <b>Profitable Empire</b> win.</p>` : ''}
       <div class="btns">${mv.ready ? `<button class="btn sun" data-act="moveYes" data-cost="${mv.deposit}">${ic(PLACE_ICON[mv.k])} Move in (${fmt(mv.deposit)})</button>` : ''}<button class="btn white" data-act="close">${mv.ready ? 'Not yet' : 'OK'}</button></div>`);
   }
@@ -832,14 +846,20 @@
       case 'duelHelp': {
         if (!duel) break;
         const r = SC.duelHelp(duel, el.dataset.who); if (!r) break;
-        el.disabled = true;
-        const msg = r.who === 'grandma' ? '\u{1F36A} Grandma grabs the deed and pulls! Elok stops to eat her cookies.'
-          : r.worked ? '\u2728 A miracle! Lightning strikes Elok\'s rocket. He\'s frozen for a moment!' : '\u2601\uFE0F You prayed... the universe works in mysterious ways. Nothing happened. Keep tapping!';
-        $('duelMsg').textContent = msg; AUD.play(r.worked ? (r.who === 'god' ? 'magic' : 'aww') : 'boop');
-        if (r.worked) confetti(r.who === 'god' ? 50 : 25);
+        el.hidden = true;
+        const cameo = $('cameo');
+        if (r.who === 'grandma') {
+          cameo.innerHTML = `${ART.sprite.granny()}<span>${r.worked ? 'Have a cookie, dear!' : 'Fine, no cookies for you!'}</span>`; cameo.hidden = false; setTimeout(() => { if ($('cameo')) $('cameo').hidden = true; }, 2600);
+          $('duelMsg').textContent = r.worked ? '\u{1F36A} Elok took the cookies! Your lasers are now 1.5\u00D7 stronger!' : '\u{1F36A} Elok says he\'s "off sugar". The bribe failed. Keep firing!';
+          AUD.play(r.worked ? 'aww' : 'boop'); if (r.worked) confetti(25);
+        } else {
+          cameo.innerHTML = `${ART.jesus()}`; cameo.hidden = false; cameo.classList.add('holy'); $('arena').classList.add('ray');
+          $('duelMsg').textContent = '\u2728 A blinding light… Jesus appears and fires a space ray straight through Elok\'s satellite!';
+          AUD.play('magic'); setTimeout(() => AUD.play('fanfare'), 500); confetti(80); duelDraw();
+        }
         break;
       }
-      case 'duelHit': if (duel && !duel.result) { duelTaps++; AUD.play('tap', 0); const b = $('duelHit'); b.classList.remove('jiggle'); void b.offsetWidth; b.classList.add('jiggle'); } break;
+      case 'duelHit': if (duel && !duel.result) { duelTaps++; AUD.play('tap', 0); const b = $('duelHit'); b.classList.remove('jiggle'); void b.offsetWidth; b.classList.add('jiggle'); const me = $('meF'); me.classList.remove('zap'); void me.offsetWidth; me.classList.add('zap'); } break;
       case 'moveYes': if (SC.needsDuel(S, SC.nextMove(S))) { duelIntro(); break; } { const m = SC.moveUp(S); if (m) { closeModal(true); renderStage(); renderTabs(); renderPanel(true); liveUpdate(); save(); } break; }
       case 'buffsToggle': buffsOpen = !buffsOpen; try { localStorage.setItem('hts-buffs-open', buffsOpen ? '1' : '0'); } catch (err) { /* private mode */ } AUD.play('click'); liveUpdate(); break;
       case 'lookScene': S.look = { ...(S.look || {}), scene: el.dataset.v }; AUD.play('click'); renderStage(true); save(); settings(); break;

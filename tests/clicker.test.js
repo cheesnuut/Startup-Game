@@ -408,29 +408,33 @@ test('leaving politics drops the perks, blocks a quick return and brings love-or
   SC.checkAchievements(s); assert.ok(s.achievements.includes('steppeddown'));
 });
 
-test('Galactic HQ needs a tap duel against Elok first', () => {
+test('Galactic HQ needs a space battle against Elok first, with Grandma and a miracle as rare helpers', () => {
   const s = SC.newState(); s.earned = 2e15; s.cash = 1e15; s.stage = 6;
   assert.ok(SC.needsDuel(s, SC.nextMove(s)));
-  assert.equal(SC.moveUp(s), null, 'no moving in before the duel');
-  const idle = SC.newDuel(); for (let i = 0; i < 1000 && !idle.result; i++) SC.duelStep(idle, 0, 0.05);
-  assert.equal(idle.result, 'lost', 'doing nothing loses');
-  const slow = SC.newDuel(); for (let i = 0; i < 1000 && !slow.result; i++) SC.duelStep(slow, i % 3 === 0 ? 1 : 0, 0.05);
-  assert.equal(slow.result, 'lost', 'about 7 taps a second (one lazy thumb) is not enough: it is meant to be hard');
-  const fast = SC.newDuel(); let secs = 0; for (let i = 0; i < 1000 && !fast.result; i++) { SC.duelStep(fast, i % 2 === 0 ? 1 : 0, 0.05); secs += 0.05; }
-  assert.equal(fast.result, 'won', '10 taps a second wins'); assert.ok(secs < SC.DUEL.secs);
-  const helped = SC.newDuel();
-  assert.equal(SC.duelHelp(helped, 'grandma'), null, 'help only arrives after a few seconds');
-  helped.left -= SC.DUEL_HELP.arriveAfter;
-  assert.ok(SC.duelHelp(helped, 'grandma').worked && helped.pos === 12 && helped.frozen === 2);
-  assert.equal(SC.duelHelp(helped, 'grandma'), null, 'Grandma only comes once');
-  const p0 = helped.pos; SC.duelStep(helped, 0, 1); assert.equal(helped.pos, p0, 'Elok stops pulling while distracted');
-  assert.equal(SC.duelHelp(helped, 'god', () => 0.9).worked, false, 'a miracle is never guaranteed');
-  const late = SC.newDuel(); late.left -= SC.DUEL_HELP.arriveAfter; assert.equal(SC.duelHelp(late, 'god', () => 0.1).worked, true);
-  // 8 taps a second: loses alone, wins with both helpers called as soon as they arrive
-  const run = (help) => { const d = SC.newDuel(); let acc = 0; for (let i = 0; i < 1000 && !d.result; i++) { if (help && SC.DUEL.secs - d.left >= SC.DUEL_HELP.arriveAfter) { SC.duelHelp(d, 'grandma'); SC.duelHelp(d, 'god', () => 0); } acc += 0.4; const n = Math.floor(acc); acc -= n; SC.duelStep(d, n, 0.05); } return d.result; };
-  assert.equal(run(false), 'lost'); assert.equal(run(true), 'won', 'with both helpers, a determined tapper can win');
-  SC.winDuel(s); assert.ok(SC.moveUp(s) && SC.STAGES[SC.stageIdx(s)].id === 'galaxy');
-  SC.checkAchievements(s); assert.ok(s.achievements.includes('deed'));
-  const earlier = SC.newState(); earlier.earned = 2e13; earlier.cash = 1e15; earlier.stage = 5;
-  assert.ok(!SC.needsDuel(earlier, SC.nextMove(earlier)), 'only the galaxy has a duel');
+  assert.equal(SC.moveUp(s), null, 'no moving in before the battle');
+  const play = (tps, d) => { let acc = 0; for (let i = 0; i < 1000 && !d.result; i++) { acc += tps * 0.05; const n = Math.floor(acc); acc -= n; SC.duelStep(d, n, 0.05); } return d.result; };
+  const none = () => SC.newDuel(() => 0.99); // no Grandma, no prayer
+  assert.equal(play(0, none()), 'lost');
+  assert.equal(play(7, none()), 'lost', 'one lazy thumb is not enough: it is meant to be hard');
+  assert.equal(play(10, none()), 'won', 'about 10 taps a second (two thumbs) wins');
+  // Grandma: shows up part-way in some battles; her bribe works half the time and makes taps count 1.5x
+  const g = SC.newDuel(() => 0.1);
+  assert.ok(g.grandmaAt >= SC.DUEL_HELP.grandmaFrom && g.grandmaAt <= SC.DUEL_HELP.grandmaTo);
+  assert.equal(SC.duelHelp(g, 'grandma'), null, 'not here yet');
+  g.left -= g.grandmaAt;
+  assert.equal(SC.duelHelp(g, 'grandma', () => 0.9).worked, false, 'Elok can refuse the cookies');
+  assert.equal(SC.duelHelp(g, 'grandma', () => 0.1), null, 'she only tries once');
+  const g2 = SC.newDuel(() => 0.1); g2.left -= g2.grandmaAt; SC.duelHelp(g2, 'grandma', () => 0.1); assert.equal(g2.mult, 1.5);
+  const bribed = SC.newDuel(() => 0.99); bribed.mult = 1.5; assert.equal(play(8, bribed), 'won', 'with the bribe, 8 taps a second wins');
+  // Prayer: only in some battles, only when close to losing, and it wins instantly
+  const p = SC.newDuel(() => 0.2); assert.ok(p.canPray);
+  assert.equal(SC.duelHelp(p, 'god'), null, 'only when you are close to losing');
+  for (let i = 0; i < 200 && !SC.prayReady(p); i++) SC.duelStep(p, 0, 0.05);
+  assert.ok(SC.prayReady(p));
+  assert.ok(SC.duelHelp(p, 'god').worked && p.result === 'won' && p.miracle);
+  const unlucky = SC.newDuel(() => 0.99); assert.ok(!unlucky.canPray);
+  for (let i = 0; i < 200 && !unlucky.result; i++) SC.duelStep(unlucky, 0, 0.05);
+  assert.equal(SC.duelHelp(unlucky, 'god'), null, 'some players never get the chance');
+  SC.winDuel(s, p); assert.ok(SC.moveUp(s) && SC.STAGES[SC.stageIdx(s)].id === 'galaxy');
+  SC.checkAchievements(s); assert.ok(s.achievements.includes('deed') && s.achievements.includes('miracle'));
 });
