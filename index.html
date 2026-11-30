@@ -148,6 +148,13 @@ body.with-rails #adLeft{border-right:3px solid var(--ink)}body.with-rails #adRig
 .ceremony .trio{display:flex;justify-content:space-around;gap:6px}.ceremony .trio div{width:28%}.ceremony .trio svg{width:100%;height:auto}
 .ceremony .brave{text-align:center;font:700 18px Fredoka,sans-serif;color:#ffd23f;margin:6px 0}
 .headlines-legend{margin:0;padding-left:18px;font-size:13px}
+.pausebtn{display:none}
+@media (min-width:761px){.pausebtn{display:grid}}
+.pausebtn[aria-pressed=true]{background:#e6f9ee}
+.pauseshade{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(22,22,22,.55)}
+.pauseshade[hidden]{display:none}
+.pauseshade>div{background:var(--paper);border:3px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);padding:20px 24px;text-align:center;max-width:340px}
+.pauseshade b{font:700 32px Fredoka,sans-serif}.pauseshade p{margin:6px 0 14px}
 .goal-btn{position:absolute;z-index:3;left:12px;top:54px;display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);overflow:hidden;background:#fff;border:3px solid var(--ink);border-radius:99px;padding:4px 12px 4px 8px;font:600 14px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer;isolation:isolate}
 .goal-btn svg{width:20px;height:20px;flex:none}
 .goal-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -390,6 +397,7 @@ button.row.firing.trouble:not(:disabled){background:#ffe3e3;border-color:#ff4f6d
 <div id="app">
   <header class="top">
     <button class="iconbtn" id="menuBtn" aria-label="Menu" aria-haspopup="dialog"></button>
+    <button class="iconbtn pausebtn" id="pauseBtn" aria-label="Pause game" aria-pressed="false" title="Pause (P)"></button>
     <div class="co"><h1 id="coName">My Startup</h1><small id="owner">You own 100% of it</small></div>
     <div class="money"><div id="cash" class="num">$0</div><div id="cps">tap Bulby to start</div></div>
   </header>
@@ -415,6 +423,7 @@ button.row.firing.trouble:not(:disabled){background:#ffe3e3;border-color:#ff4f6d
   </div>
 </div>
 <aside class="adrail" id="adRight" hidden aria-label="Advertisement"><span class="adlabel">Ad</span><div class="adslot"></div></aside>
+<div class="pauseshade" id="pauseShade" hidden><div><b>Paused</b><p>Your company is taking a nap. Nothing earns, nothing is due and no surprises happen until you're back.</p><button class="btn sun" data-act="resume">Resume</button></div></div>
 <div id="toasts" aria-live="polite"></div>
 <script src="js/ads-config.js"></script>
 <script src="js/clicker-core.js"></script>

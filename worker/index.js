@@ -5,7 +5,6 @@ import { DurableObject } from 'cloudflare:workers';
 import { validateFeedback, feedbackEmail, FEEDBACK_FROM } from './feedback.js';
 
 const ENDINGS = ['ipo', 'acquired', 'profitable', 'retired', 'legend'];
-const MAX_PAYOUT = 1e300;     // the late game grows enormous; this only rejects nonsense like Infinity
 const LIST_SIZE = 50;
 const COOLDOWN_MS = 15000;    // one submission per visitor every 15 seconds
 const FEEDBACK_COOLDOWN_MS = 60000; // one feedback message per visitor per minute
@@ -24,8 +23,8 @@ export function validate(body) {
   if (!player) return { error: 'Please enter your name.' };
   if (!company) return { error: 'Missing company name.' };
   if (!ENDINGS.includes(ending)) return { error: 'Only wins can join the Hall of Fame.' };
-  if (!Number.isFinite(payout) || payout < 0 || payout > MAX_PAYOUT) return { error: 'That payout looks wrong.' };
-  if (!Number.isFinite(earned) || earned < 0 || earned > MAX_PAYOUT) return { error: 'That total looks wrong.' };
+  if (!Number.isFinite(payout) || payout < 0) return { error: 'That payout looks wrong.' }; // no upper limit: any real number goes
+  if (!Number.isFinite(earned) || earned < 0) return { error: 'That total looks wrong.' };
   if (!Number.isFinite(days) || days < 1 || days > 1e6) return { error: 'That day count looks wrong.' };
   if (!/^[a-z0-9-]{8,60}$/.test(runId)) return { error: 'Missing run id.' };
   return { entry: { player, company, ending, payout, days, earned, runId } };

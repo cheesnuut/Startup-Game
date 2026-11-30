@@ -13,7 +13,24 @@
 
   let S = null, tab = 'shop', last = 0, acc = { fast: 0, sec: 0, save: 0, news: 0 }, paneSig = '', crewSig = '', stageShown = -1, newsI = 0;
   let shownIdea = -1, ideaTagHtml = '', ownerHtml = '', goalHtml = '';
-  let nextOuster = Infinity;
+  let nextOuster = Infinity, paused = false, pausedAt = 0, musicWasOn = false;
+  /** Pause everything: earnings, bills, days, boosts and surprise events all wait until you're back. */
+  function setPaused(on) {
+    if (on === paused) return;
+    paused = on;
+    if (on) { pausedAt = now(); musicWasOn = !!AUD.settings.music; if (musicWasOn) AUD.set('music', false); }
+    else {
+      const gap = now() - pausedAt; // everything that runs on the clock moves forward by the time spent paused
+      nextGolden += gap; nextHurdle += gap; nextProblem += gap; nextNag += gap; nextOuster += gap;
+      S.buffs.forEach((b) => { b.until += gap; });
+      if (S.hype) { S.hype.until = (S.hype.until || 0) + gap; S.hype.cool = (S.hype.cool || 0) + gap; S.hype.last = (S.hype.last || 0) + gap; }
+      if (musicWasOn) { AUD.set('music', true); musicWasOn = false; }
+    }
+    document.body.classList.toggle('paused', on);
+    const b = $('pauseBtn'); if (b) { b.innerHTML = ic(on ? 'play' : 'pause'); b.setAttribute('aria-label', on ? 'Resume game' : 'Pause game'); b.setAttribute('aria-pressed', String(on)); }
+    $('pauseShade').hidden = !on;
+    save();
+  }
   let nextProblem = Infinity, fixLeft = 0, stormGain = 0, fireMode = false, alertHtml = '', cpsHtml = '';
   let nextHurdle = Infinity, nextGolden = Infinity, nextNag = Infinity, goldenEl = null, recentHurdles = [];
 
@@ -741,6 +758,7 @@
   // ---------------------------------------------------------------- main loop
   function frame(ts) {
     const t = ts / 1000, dt = last ? Math.min(t - last, 3600) : 0; last = t;
+    if (paused) { requestAnimationFrame(frame); return; }
     SC.tick(S, dt, now());
     // a tap storm only counts down while you can actually reach Bulby (not behind a popup or tutorial)
     if (dt > 0 && dt < 5 && (modal || document.querySelector('.bubble'))) S.buffs.forEach((b) => { if (b.click > 1) b.until += dt; });
@@ -766,10 +784,11 @@
   });
   document.addEventListener('click', (e) => {
     if (e.target.closest('#golden')) return catchGolden();
-    const el = e.target.closest('[data-tab],[data-buy],[data-fire],[data-up],[data-camp],[data-qty],[data-act],#menuBtn');
+    const el = e.target.closest('[data-tab],[data-buy],[data-fire],[data-up],[data-camp],[data-qty],[data-act],#menuBtn,#pauseBtn');
     if (!el) return;
     const t = now();
     if (el.id === 'menuBtn') return menuModal();
+    if (el.id === 'pauseBtn' || el.dataset.act === 'resume') { AUD.play('click'); return setPaused(!paused); }
     if (el.dataset.tab) { tab = el.dataset.tab; renderPanel(true); $('pane').scrollTop = 0; return; }
     if (el.dataset.qty) { if (el.dataset.qty === 'fire') fireMode = !fireMode; else { fireMode = false; S.buyQty = Number(el.dataset.qty); } AUD.play('click'); renderPanel(true); return; }
     if (el.dataset.fire) { fireAsk(el.dataset.fire); return; }
@@ -1330,6 +1349,8 @@
     if (fresh) { S = SC.newState('My Startup'); S.visited = []; S.created = now(); }
     renderIdea(false);
     $('menuBtn').innerHTML = ic('menu');
+    $('pauseBtn').innerHTML = ic('pause');
+    document.addEventListener('keydown', (e) => { if ((e.key === 'p' || e.key === 'P') && !/input|textarea/i.test(e.target.tagName)) setPaused(!paused); });
     $('autoFinger').innerHTML = ic('pointer');
     $('tapHint').innerHTML = `Tap anywhere to work on your idea ${ic('pointer')}`;
     $('coName').textContent = S.name;
