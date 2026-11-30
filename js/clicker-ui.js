@@ -870,12 +870,28 @@
         el.hidden = true;
         const cameo = $('cameo');
         if (r.who === 'grandma') {
-          cameo.innerHTML = `${ART.sprite.granny()}<span>${r.worked ? 'Have a cookie, dear!' : 'Fine, no cookies for you!'}</span>`; cameo.hidden = false; setTimeout(() => { if ($('cameo')) $('cameo').hidden = true; }, 2600);
+          cameo.innerHTML = `${ART.sprite.granny()}<span>${r.worked ? 'Cookies, dear!' : 'Hmph!'}</span>`; cameo.hidden = false; setTimeout(() => { if ($('cameo')) $('cameo').hidden = true; }, 2600);
+          const arena = $('arena'), w = arena.clientWidth;
+          for (let k = 0; k < 9; k++) setTimeout(() => { // a volley of cookies at Elok's satellite
+            if (!$('arena')) return;
+            const c = document.createElement('i'); c.className = 'cookieshot';
+            c.style.setProperty('--dx', `${Math.round(w * (0.42 + Math.random() * 0.06))}px`); c.style.setProperty('--dy', `${Math.round(30 + Math.random() * 50)}px`);
+            arena.appendChild(c); setTimeout(() => c.remove(), 800);
+          }, k * 110);
           $('duelMsg').textContent = r.worked ? '\u{1F36A} Elok took the cookies! Your lasers are now 1.5\u00D7 stronger!' : '\u{1F36A} Elok says he\'s "off sugar". The bribe failed. Keep firing!';
           AUD.play(r.worked ? 'aww' : 'boop'); if (r.worked) confetti(25);
         } else {
-          cameo.innerHTML = `${ART.jesus()}`; cameo.hidden = false; cameo.classList.add('holy'); $('arena').classList.add('ray');
-          $('duelMsg').textContent = '\u2728 A blinding light… Jesus appears and fires a space ray straight through Elok\'s satellite!';
+          cameo.innerHTML = `${ART.jesus()}<i class="gun"></i>`; cameo.hidden = false; cameo.classList.add('holy');
+          setTimeout(() => { // aim the space laser gun from Jesus's gun straight into the satellite
+            const arena = $('arena'); if (!arena) return;
+            const A = arena.getBoundingClientRect(), g = arena.querySelector('.cameo .gun').getBoundingClientRect(), t = arena.querySelector('.foe').getBoundingClientRect();
+            const x1 = g.right - A.left, y1 = g.top + g.height / 2 - A.top, x2 = t.left + t.width * 0.5 - A.left, y2 = t.top + t.height * 0.42 - A.top;
+            const ray = document.createElement('i'); ray.className = 'holyray';
+            ray.style.left = `${x1}px`; ray.style.top = `${y1 - 6}px`; ray.style.width = `${Math.hypot(x2 - x1, y2 - y1)}px`;
+            ray.style.transform = `rotate(${Math.atan2(y2 - y1, x2 - x1)}rad)`;
+            arena.appendChild(ray);
+          }, 350);
+          $('duelMsg').textContent = '\u2728 A blinding light… Jesus appears beside Bulby and fires his space laser gun straight through Elok\'s satellite!';
           AUD.play('magic'); setTimeout(() => AUD.play('fanfare'), 500); confetti(80); duelDraw();
         }
         break;
