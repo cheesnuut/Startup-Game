@@ -190,11 +190,13 @@
         <div class="fighter foe">${ART.satai()}<span class="pilot">${ART.sprite.rocket()}</span></div>
         <b class="timer" id="duelTime">${SC.DUEL.secs}s</b>
         <div class="cameo" id="cameo" hidden></div>
+        <div class="hugger" id="hugger" hidden>${ART.mom()}</div>
       </div>
       <p class="hint" style="text-align:center;margin:4px 0">Your eye lasers ←  push  → Elok's satellite AI</p>
       <p class="duelmsg" id="duelMsg" role="status"></p>
       <div class="btns"><button class="btn pink huge" id="duelHit" data-act="duelHit">PEW! PEW! PEW!</button></div>
-      <div class="lifelines"><button class="btn sun" id="helpGrandma" data-act="duelHelp" data-who="grandma" hidden><span class="mini">${ART.sprite.granny()}</span> Grandma's here! Let her bribe Elok</button>
+      <div class="lifelines"><button class="btn sun" id="helpMom" data-act="duelHelp" data-who="mom" hidden><span class="mini">${ART.mom()}</span> Mom's here! Let her give Elok a hug</button>
+      <button class="btn sun" id="helpGrandma" data-act="duelHelp" data-who="grandma" hidden><span class="mini">${ART.sprite.granny()}</span> Grandma's here! Let her bribe Elok</button>
       <button class="btn pray" id="helpGod" data-act="duelHelp" data-who="god" hidden>${ic('sparkle')} You're losing… pray for help</button></div>`);
     modal.querySelector('.modal').classList.add('battle');
     clearInterval(duelTimer);
@@ -212,6 +214,8 @@
     $('duelTime').textContent = `${Math.ceil(duel.left)}s`;
     $('arena').classList.toggle('danger', SC.nearLosing(duel));
     const g = $('helpGrandma'); if (g) g.hidden = !SC.grandmaHere(duel);
+    const mo = $('helpMom'); if (mo) mo.hidden = !SC.momHere(duel);
+    const hug = $('hugger'); if (hug) { hug.hidden = !(duel.held > 0); $('arena').querySelector('.foe').classList.toggle('choked', duel.held > 0); }
     const p = $('helpGod');
     if (p) {
       const show = SC.prayReady(duel);
@@ -459,7 +463,7 @@
         <div class="btns"><button class="btn" data-act="close">Concede gracefully</button></div>`);
     }
   }
-  function boostArt(u) { return u.kind === 'auto' ? ART.real.robotfinger() : u.kind === 'autopay' ? ART.icon.bill() : u.kind === 'hire' ? ART.sprite[u.target]() : u.kind === 'all' ? ART.sprite.unicorn() : u.idea ? ART.idea[u.idea]() : ART.idea[SC.ideaLevel(S)](); }
+  function boostArt(u) { return u.kind === 'autopay' ? ART.icon.bill() : u.kind === 'hire' ? ART.sprite[u.target]() : u.kind === 'all' ? ART.sprite.unicorn() : u.idea ? ART.idea[u.idea]() : ART.idea[SC.ideaLevel(S)](); }
   function viewBoosts() {
     const av = SC.availableUpgrades(S);
     const moves = av.filter((u) => u.real), ups = av.filter((u) => !u.real);
@@ -869,7 +873,10 @@
         const r = SC.duelHelp(duel, el.dataset.who); if (!r) break;
         el.hidden = true;
         const cameo = $('cameo');
-        if (r.who === 'grandma') {
+        if (r.who === 'mom') {
+          $('duelMsg').textContent = '\u{1F917} "Come here, sweetie!" Mom gives Elok a big hug... it\'s a chokehold on his satellite! It can\'t fire for a few seconds. Tap NOW!';
+          AUD.play('aww'); duelDraw();
+        } else if (r.who === 'grandma') {
           cameo.innerHTML = `${ART.sprite.granny()}<span>${r.worked ? 'Cookies, dear!' : 'Hmph!'}</span>`; cameo.hidden = false; setTimeout(() => { if ($('cameo')) $('cameo').hidden = true; }, 2600);
           const arena = $('arena'), w = arena.clientWidth;
           for (let k = 0; k < 9; k++) setTimeout(() => { // a volley of cookies at Elok's satellite

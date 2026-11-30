@@ -429,6 +429,14 @@ test('Galactic HQ needs a space battle against Elok first, with Grandma and a mi
   assert.equal(SC.duelHelp(g, 'grandma', () => 0.1), null, 'she only tries once');
   const g2 = SC.newDuel(() => 0.1); g2.left -= g2.grandmaAt; SC.duelHelp(g2, 'grandma', () => 0.1); assert.equal(g2.mult, 1.5);
   const bribed = SC.newDuel(() => 0.99); bribed.mult = 1.5; assert.equal(play(8, bribed), 'won', 'with the bribe, 8 taps a second wins');
+  // Mom: turns up in some battles; her "hug" is a chokehold that stops Elok pushing back for a few seconds
+  const m = SC.newDuel(() => 0.1); assert.ok(m.momAt >= SC.DUEL_HELP.momFrom && m.momAt <= SC.DUEL_HELP.momTo);
+  assert.equal(SC.duelHelp(m, 'mom'), null, 'not here yet');
+  m.left -= m.momAt; const before = m.pos;
+  assert.ok(SC.duelHelp(m, 'mom').worked && m.held === SC.DUEL_HELP.momHold);
+  SC.duelStep(m, 0, 1); assert.equal(m.pos, before, 'Elok cannot push while held');
+  assert.equal(SC.duelHelp(m, 'mom'), null, 'one hug per battle');
+  assert.equal(SC.newDuel(() => 0.99).momAt, null, 'she does not come to every battle');
   // Prayer: only in some battles, only when close to losing, and it wins instantly
   const p = SC.newDuel(() => 0.2); assert.ok(p.canPray);
   assert.equal(SC.duelHelp(p, 'god'), null, 'only when you are close to losing');
@@ -458,14 +466,10 @@ test('the true ending needs your country, a religion and the business', () => {
   const early = SC.newState(); early.earned = 1e16; early.stage = 6; assert.ok(!church.req(early), 'the church needs Galactic HQ');
 });
 
-test('autoclickers you buy once keep tapping forever and stack with the rented ones', () => {
-  const s = SC.newState(); s.owned.granny = 5; s.earned = 2e5; s.cash = 1e6;
-  assert.ok(SC.availableUpgrades(s).some((u) => u.id === 'autofinger'));
-  SC.buyUpgrade(s, 'autofinger'); assert.equal(SC.autoRate(s), 2);
-  for (let i = 0; i < 300; i++) SC.tick(s, 1, i); assert.equal(SC.autoRate(s), 2, 'still tapping much later');
-  s.earned = 1e9; assert.ok(SC.availableUpgrades(s).some((u) => u.id === 'autohand'), 'each one leads to the next');
-  s.cash = 1e10; SC.buyUpgrade(s, 'autohand'); assert.equal(SC.autoRate(s), 7);
-  SC.runCampaign(s, 'robotfinger', () => 0); assert.equal(SC.autoRate(s), 7 + SC.CAMPAIGNS.robotfinger[1], 'rented ones add on top');
-  assert.ok(!SC.UPGRADES.some((u) => u.kind === 'auto' && /farm/i.test(u.name)), 'the click farm is rent-only');
-  assert.ok(SC.CAMPAIGNS.clickfarm, 'and still a boost');
+test('autoclickers are rentable boosts only', () => {
+  assert.ok(!SC.UPGRADES.some((u) => u.kind === 'auto'), 'no permanent autoclickers');
+  assert.ok(SC.CAMPAIGNS.robotfinger && SC.CAMPAIGNS.clickfarm, 'both are boosts');
+  const s = SC.newState(); s.earned = 1e4; s.cash = 1e5;
+  SC.runCampaign(s, 'robotfinger', () => 0); assert.equal(SC.autoRate(s), SC.CAMPAIGNS.robotfinger[1]);
+  for (let i = 0; i < 70; i++) SC.tick(s, 1, i); assert.equal(SC.autoRate(s), 0, 'and they wear off');
 });

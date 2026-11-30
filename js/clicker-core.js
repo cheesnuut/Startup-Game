@@ -166,10 +166,6 @@
     U.push({ id: 'real_' + key, real: true, art: key, name, cost, kind, mult, desc, tip,
       req: (s) => s.earned >= cost * 0.5 && (kind !== 'pitch' || !!s.unlocked.invest) && (key !== 'church' || SC.stageIdx(s) >= 7) });
   }
-  // Autoclickers you keep forever (the campaigns are the rent-a-robot versions). Rates stack.
-  U.push({ id: 'autofinger', name: 'Buy Your Own Robot Finger', desc: 'Taps Bulby for you 2 times a second, forever. It\'s yours now. It has a name (Gary).', cost: 3e5, kind: 'auto', rate: 2, req: (s) => s.earned >= 1.5e5 });
-  U.push({ id: 'autohand', name: 'Upgrade to a Robot Hand', desc: 'Five fingers, way more tapping: +5 taps a second, forever. It waves at visitors.', cost: 3e8, kind: 'auto', rate: 5, req: (s) => s.upgrades.includes('autofinger') && s.earned >= 1.5e8 });
-  U.push({ id: 'autoarmy', name: 'Robot Tapping Army', desc: '+50 taps a second, forever. They march in, tap in perfect rhythm and never ask for a raise.', cost: 3e14, kind: 'auto', rate: 50, req: (s) => s.upgrades.includes('autohand') && s.earned >= 1.5e14 });
   U.push({ id: 'bookkeeper', name: 'Hire a Bookkeeper', desc: 'Pays your bills automatically on their due date (when you have the cash). No more late interest!', cost: 6000, kind: 'autopay', req: (s) => !!s.unlocked.bills });
   U.push({ id: 'cookies', name: 'Grandma\'s Cookie Breaks', desc: 'Everyone +10%. Morale is up, waistlines are up.', cost: 80000, kind: 'all', mult: 1.1, req: (s) => (s.owned.granny || 0) >= 10 });
   U.push({ id: 'dog', name: 'Office Dog', desc: 'Everyone +10%. His name is Mr. Biscuits and he is the CFO now.', cost: 300000, kind: 'all', mult: 1.1, req: (s) => SC.totalOwned(s) >= 40 });
@@ -216,22 +212,27 @@
   SC.DUEL = { goal: 60, rex: 5, ramp: 0.12, secs: 25, rematch: 30 };
   //  - Grandma shows up in about half of battles, part-way through. Her cookie bribe works half the time: taps count ×1.5 after that.
   //  - Divine help: whenever you're close to losing, you can pray. Jesus arrives with a space ray and you win.
-  SC.DUEL_HELP = { grandmaChance: 0.5, grandmaFrom: 6, grandmaTo: 14, bribeChance: 0.5, bribeMult: 1.5, prayChance: 1, prayBelow: -0.5, prayLastSecs: 6 };
+  SC.DUEL_HELP = { grandmaChance: 0.5, grandmaFrom: 6, grandmaTo: 14, bribeChance: 0.5, bribeMult: 1.5, prayChance: 1, prayBelow: -0.5, prayLastSecs: 6,
+    momChance: 0.5, momFrom: 9, momTo: 17, momHold: 4 };
+  //  - Mom turns up in about half of battles to give Elok a "hug". It's a chokehold on his satellite: he can't push back for 4 seconds.
   SC.needsDuel = (s, m) => !!(m && m.stage.id === 'galaxy' && !s.rexBeaten);
   SC.newDuel = (rng) => {
     rng = rng || Math.random; const H = SC.DUEL_HELP;
-    return { pos: 0, left: SC.DUEL.secs, result: null, mult: 1, used: {},
+    return { pos: 0, left: SC.DUEL.secs, result: null, mult: 1, used: {}, held: 0,
       grandmaAt: rng() < H.grandmaChance ? H.grandmaFrom + rng() * (H.grandmaTo - H.grandmaFrom) : null,
-      canPray: rng() < H.prayChance };
+      canPray: rng() < H.prayChance,
+      momAt: rng() < H.momChance ? H.momFrom + rng() * (H.momTo - H.momFrom) : null };
   };
   SC.duelElapsed = (d) => SC.DUEL.secs - d.left;
+  SC.momHere = (d) => d.momAt != null && !d.used.mom && !d.result && SC.duelElapsed(d) >= d.momAt;
   SC.grandmaHere = (d) => d.grandmaAt != null && !d.used.grandma && SC.duelElapsed(d) >= d.grandmaAt;
   /** Close to losing: pushed most of the way back, or the clock is nearly out and you're still short. */
   SC.nearLosing = (d) => d.pos <= SC.DUEL_HELP.prayBelow * SC.DUEL.goal || (d.left <= SC.DUEL_HELP.prayLastSecs && d.pos < SC.DUEL.goal);
   SC.prayReady = (d) => d.canPray && !d.used.god && !d.result && SC.nearLosing(d);
   SC.duelStep = function (d, taps, dt) {
     if (d.result) return d;
-    const rex = SC.DUEL.rex + SC.DUEL.ramp * SC.duelElapsed(d);
+    const held = d.held > 0; d.held = Math.max(0, (d.held || 0) - dt);
+    const rex = held ? 0 : SC.DUEL.rex + SC.DUEL.ramp * SC.duelElapsed(d);
     d.pos = Math.max(-SC.DUEL.goal, Math.min(SC.DUEL.goal, d.pos + taps * d.mult - rex * dt));
     d.left = Math.max(0, d.left - dt);
     d.result = d.pos >= SC.DUEL.goal ? 'won' : (d.pos <= -SC.DUEL.goal || d.left <= 0) ? 'lost' : null;
@@ -246,6 +247,11 @@
       const worked = (rng || Math.random)() < SC.DUEL_HELP.bribeChance;
       if (worked) d.mult = SC.DUEL_HELP.bribeMult;
       return { who, worked };
+    }
+    if (who === 'mom') {
+      if (!SC.momHere(d)) return null;
+      d.used.mom = true; d.held = SC.DUEL_HELP.momHold;
+      return { who, worked: true };
     }
     if (who === 'god') {
       if (!SC.prayReady(d)) return null;
@@ -346,7 +352,7 @@
   SC.tapPct = (s) => (s.upgrades.includes('hustle') ? 0.02 : 0) + SC.UPGRADES.filter((u) => u.tapPct && s.upgrades.includes(u.id)).reduce((t, u) => t + u.tapPct, 0);
   /** Taps per second from autoclickers that are running right now. */
   SC.autoRate = function (s) {
-    let r = SC.UPGRADES.filter((u) => u.kind === 'auto' && s.upgrades.includes(u.id)).reduce((t, u) => t + u.rate, 0); const t = s.gameTime || 0;
+    let r = 0; const t = s.gameTime || 0;
     for (const [key, c] of Object.entries(s.campaigns || {})) { const C = SC.CAMPAIGNS[key]; if (C && C[0] === 'auto' && c.until && t < c.until) r += C[1]; }
     return r;
   };
