@@ -1102,7 +1102,7 @@
       <div class="btns"><button class="btn" data-act="rename">Save name</button><button class="btn white" data-act="close">Back to work</button></div>
       <div class="btns" style="margin-top:12px"><button class="btn sun" data-act="hall">${ic('trophy')} Hall of Fame</button></div>
       <div id="resetZone" style="margin-top:16px"><button class="btn white" data-act="reset1">Start over</button></div>
-      <p class="hint" style="margin-top:12px"><b>How to Startup</b> · Progress saves automatically on this device. All money is pretend.</p>`);
+      <p class="hint" style="margin-top:12px"><b>How to Startup</b> · Progress saves automatically on this device. All money is pretend. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`);
   }
   function ipoModal() {
     const pay = SC.valuation(S) * S.ownership / 100, stars = Math.max(1, SC.starsFor(S));

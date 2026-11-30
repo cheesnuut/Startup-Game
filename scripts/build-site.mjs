@@ -3,7 +3,7 @@
 import { rmSync, mkdirSync, cpSync, existsSync } from 'node:fs';
 
 const out = 'dist';
-const include = ['index.html', 'js', 'og.jpg', 'apple-touch-icon.png', 'icon.svg', 'classic/index.html', 'classic/js', 'classic/css'];
+const include = ['index.html', 'privacy.html', 'js', 'og.jpg', 'apple-touch-icon.png', 'icon.svg', 'classic/index.html', 'classic/js', 'classic/css'];
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const p of include) {

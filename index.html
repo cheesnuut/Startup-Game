@@ -39,7 +39,7 @@ html,body{height:100%;margin:0}
 body{background:var(--sky);color:var(--ink);font:16px/1.45 Nunito,ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-weight:600;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
 h1,h2,h3,.num{font-family:Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:-.01em;line-height:1.1;margin:0}
-#app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 .top{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--sun);border-bottom:3px solid var(--ink)}
 .co{flex:1;min-width:0}
 .co h1{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -90,6 +90,10 @@ button.place svg{width:18px;height:18px}
 .headlines svg{width:16px;height:16px;vertical-align:-3px}
 .headlines .love{background:#e6f9ee}.headlines .hate{background:#ffe3e3}
 .ipocard{display:flex;gap:12px;align-items:center;background:#fff6cc}.ipocard h3{margin:0 0 4px}.ipocard h3 svg{width:1.1em;height:1.1em;vertical-align:-3px}
+.adbar{display:flex;align-items:center;justify-content:center;gap:6px;height:58px;padding:4px 0 calc(4px + env(safe-area-inset-bottom));border-top:3px solid var(--ink);background:#fff8e1;overflow:hidden}
+.adbar[hidden]{display:none}
+.adlabel{font:600 10px Nunito,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.adslot{width:320px;height:50px;max-width:calc(100% - 40px);overflow:hidden}
 .goal-btn{position:absolute;z-index:3;left:12px;top:54px;display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);overflow:hidden;background:#fff;border:3px solid var(--ink);border-radius:99px;padding:4px 12px 4px 8px;font:600 14px Fredoka,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer;isolation:isolate}
 .goal-btn svg{width:20px;height:20px;flex:none}
 .goal-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -338,11 +342,14 @@ button.row.firing.trouble:not(:disabled){background:#ffe3e3;border-color:#ff4f6d
       <div class="pane" id="pane"></div>
     </section>
   </div>
+  <aside class="adbar" id="adbar" hidden aria-label="Advertisement"><span class="adlabel">Ad</span><div class="adslot"></div></aside>
 </div>
 <div id="toasts" aria-live="polite"></div>
+<script src="js/ads-config.js"></script>
 <script src="js/clicker-core.js"></script>
 <script src="js/clicker-art.js"></script>
 <script src="js/clicker-audio.js"></script>
 <script src="js/clicker-ui.js"></script>
+<script src="js/ads.js"></script>
 </body>
 </html>

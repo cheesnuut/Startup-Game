@@ -81,5 +81,8 @@ npm test   # Node 18+: runs the clicker tests and the classic simulator tests
 | `classic/js/charts.js` | Dependency-free SVG sparklines, meters, and segmented bars |
 | `classic/js/ui.js` | Rendering, modals, onboarding, and bank flows |
 
+### Ads
+One tiny 320×50 Google AdSense banner can sit in a strip at the very bottom of the screen, away from the tapping area. It's off until `js/ads-config.js` has a publisher ID (`ca-pub-...`) and ad slot; with no ID, no ad code loads at all. `privacy.html` is the privacy policy (linked from Settings) that AdSense requires. Once approved, add an `ads.txt` at the site root (and to `scripts/build-site.mjs`).
+
 ### Link preview
 `og.jpg` (1200×630) is the card shown when the link is shared, and `apple-touch-icon.png` / `icon.svg` are the Bulby icons. They're drawn from the game's own art: edit `scripts/og/card.html`, then run `npm i --no-save playwright @fontsource/fredoka@5 @fontsource/nunito@5 && node scripts/og/shot.cjs`.
