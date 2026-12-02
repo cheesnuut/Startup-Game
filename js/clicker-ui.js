@@ -110,7 +110,7 @@
     invest: [{ t: '[data-tab="invest"]', tab: 'invest', h: 'Investors smell money :shark:', p: 'Investors give you a pile of cash right now. In return they own a slice of your company. Own less, and your prize is smaller when you go public.' }],
     trophies: [{ t: '[data-tab="trophies"]', tab: 'trophies', h: 'Trophies! :trophy:', p: 'You win trophies for silly milestones. Can you collect them all?' }],
     move: [{ t: '#place', h: 'Time to move! :party:', p: 'Your company has outgrown this place. Tap this sign to see the new office. Moving costs a deposit and more rent, but everyone works 5% better with the extra space.' }],
-    politics: [{ t: '[data-tab="politics"]', tab: 'politics', h: 'Politics? Politics! :podium:', p: 'You are rich enough to run for office. Each office gives your company a big perk, but you need voters to like you. Keep your approval up, or you get voted out.' }],
+    politics: [{ t: '[data-tab="politics"]', tab: 'politics', h: 'Politics? Politics! :podium:', p: 'You\'re a unicorn: rich and famous enough to be taken seriously in politics. Each office gives your company a big perk, but you need voters to like you. Keep your approval up, or you get voted out.' }],
     hype: [{ t: '#hype', h: 'The Hype meter :bolt:', p: 'Every tap on me builds hype. Fill the meter and the Hype Train arrives: everyone earns ×3 for 12 seconds! Stop tapping and the hype fades, so tap in bursts.' }],
     ipo: [{ t: '#goalBtn', h: 'You\'re a UNICORN! :unicorn:', p: 'Your company earned a billion, so you can go public whenever you like. Tap here to ring the bell whenever you like. Going public cashes out your slice and starts a fresh company with Fame stars that make everything earn more forever.' }],
   };

@@ -370,7 +370,7 @@ test('boardroom scandal: earnings halve until you win the board back', () => {
 });
 
 test('politics: elections depend on approval, offices give perks, unpopular politicians get recalled', () => {
-  const s = SC.newState(); s.unlocked.bills = true; s.owned.granny = 20; s.stage = 2; s.earned = 2e8; s.cash = 1e9;
+  const s = SC.newState(); s.unlocked.bills = true; s.owned.granny = 20; s.stage = 2; s.earned = 2e9; s.cash = 1e10;
   const rent = SC.costs(s).rent, tax = SC.taxRate(s);
   assert.equal(SC.runForOffice(Object.assign(SC.newState(), { earned: 1e7, cash: 1e9 })), null, 'too small to be taken seriously');
   const lose = SC.runForOffice(s, () => 0.99);
@@ -508,4 +508,15 @@ test('a new startup starts fresh: only Fame, trophies and lifetime records carry
   old.pol = { approval: 100, office: 4, entered: true, mixedUntil: 40, cds: {} };
   SC.migrate(old);
   assert.ok(!old.legendCrowned && !old.rexBeaten && !old.miracles && SC.office(old) === 0);
+});
+
+test('politics only opens once this company is a unicorn', () => {
+  const s = SC.newState(); s.earned = 5e8; s.cash = 1e9;
+  SC.checkUnlocks && SC.checkUnlocks(s);
+  assert.ok(!SC.politicsOpen(s)); assert.equal(SC.polAct(s, 'babies', 0, () => 0), null); assert.equal(SC.runForOffice(s, () => 0), null);
+  s.earned = 1e9; assert.ok(SC.politicsOpen(s)); assert.ok(SC.polAct(s, 'babies', 0, () => 0));
+  assert.ok(SC.OFFICES[1].need >= SC.POLITICS_AT, 'the first office needs a unicorn too');
+  // a new startup has to earn it again
+  s.unlocked.politics = true; s.unlocked.trophies = true; SC.endRun(s, 'ipo'); SC.newRun(s);
+  assert.ok(!s.unlocked.politics && s.unlocked.trophies && !SC.politicsOpen(s));
 });

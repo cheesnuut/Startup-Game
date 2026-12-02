@@ -327,6 +327,9 @@
     if (p && p.office > 0 && s.earned < SC.OFFICES[p.office].need) delete s.pol;
     else if (p && p.mixedUntil > (s.dayIndex || 0) + SC.MIXED_DAYS) p.mixedUntil = 0;
     if (s.comebacks && !s.ousters) s.comebacks = 0;
+    // money-gated areas this company hasn't reached yet (politics, board scandals, investors...) close again
+    for (const f of SC.FEATURES) if (!['shop', 'boosts', 'problems'].includes(f.id) && s.unlocked[f.id] && !f.when(s)) delete s.unlocked[f.id];
+    if (s.pol && !SC.politicsOpen(s)) delete s.pol;
     return s;
   };
 
@@ -803,7 +806,7 @@
   SC.newRun = function (s) {
     const f = s.finished || { gain: 0 };
     // Lifetime things carry over; everything else (politics, the Legend crown, the space battle, scandals...) starts fresh.
-    const keep = { legends: s.legends, duelWins: s.duelWins, fired: s.fired, name: s.name, allTime: s.allTime, stars: s.stars + f.gain, ipos: s.ipos, acquisitions: s.acquisitions, empires: s.empires, achievements: s.achievements, tutorials: s.tutorials, mom: s.mom, unlocked: s.unlocked, goldens: s.goldens, hurdles: s.hurdles, scams: s.scams, problemsFixed: s.problemsFixed, billsOnTime: s.billsOnTime, buyQty: s.buyQty, created: s.created, visited: s.visited, look: s.look, maxStage: s.maxStage };
+    const keep = { legends: s.legends, duelWins: s.duelWins, fired: s.fired, name: s.name, allTime: s.allTime, stars: s.stars + f.gain, ipos: s.ipos, acquisitions: s.acquisitions, empires: s.empires, achievements: s.achievements, tutorials: s.tutorials, mom: s.mom, unlocked: s.unlocked && s.unlocked.trophies ? { trophies: true } : {}, goldens: s.goldens, hurdles: s.hurdles, scams: s.scams, problemsFixed: s.problemsFixed, billsOnTime: s.billsOnTime, buyQty: s.buyQty, created: s.created, visited: s.visited, look: s.look, maxStage: s.maxStage };
     for (const k of Object.keys(s)) delete s[k];
     Object.assign(s, SC.newState(keep.name), keep);
     s.lastPitch = -1e9;
@@ -989,13 +992,15 @@
   // Offices stack: each one you reach keeps its perk while you hold it (or a higher office).
   SC.OFFICES = [
     { id: 'citizen', name: 'Private citizen' },
-    { id: 'council', name: 'Town Councillor', cost: 2e7, need: 1e8, perk: 'Rent is 25% cheaper. You "know a guy" at the council.' },
-    { id: 'mayor', name: 'Mayor', cost: 5e8, need: 3e9, perk: 'Campaigns cost 25% less. Free billboards all over town.' },
+    { id: 'council', name: 'Town Councillor', cost: 5e7, need: 1e9, perk: 'Rent is 25% cheaper. You "know a guy" at the council.' },
+    { id: 'mayor', name: 'Mayor', cost: 1e9, need: 1e10, perk: 'Campaigns cost 25% less. Free billboards all over town.' },
     { id: 'governor', name: 'Governor', cost: 2e10, need: 1e11, perk: 'Taxes cut in half (10% to 5%).' },
     { id: 'president', name: 'President', cost: 1e12, need: 5e12, perk: 'Everyone earns ×1.5. The whole country is your customer.' },
     { id: 'chancellor', name: 'Galactic Chancellor', cost: 4e13, need: 2e14, perk: 'Everyone earns ×2 more. Planets send fruit baskets.' },
   ];
-  SC.POLITICS_AT = 1e8;
+  // Founders who go into politics in real life are usually already billionaires: here it opens once this company is a unicorn.
+  SC.POLITICS_AT = 1e9;
+  SC.politicsOpen = (s) => s.earned >= SC.POLITICS_AT;
   SC.RECALL_BELOW = 20;
   SC.polState = (s) => (s.pol = s.pol || { approval: 50, office: 0, entered: false, nextRun: 0, cds: {}, taxFreeUntil: 0, elections: 0, wins: 0 });
   SC.office = (s) => (s.pol ? s.pol.office : 0);
@@ -1007,7 +1012,7 @@
   SC.nextOffice = (s) => SC.OFFICES[SC.office(s) + 1] || null;
   SC.runForOffice = function (s, rng) {
     const p = SC.polState(s), o = SC.nextOffice(s), t = s.gameTime || 0;
-    if (!o || s.earned < o.need || s.cash < o.cost || t < p.nextRun || SC.polOut(s)) return null;
+    if (!o || !SC.politicsOpen(s) || s.earned < o.need || s.cash < o.cost || t < p.nextRun || SC.polOut(s)) return null;
     s.cash -= o.cost; p.entered = true; p.elections++;
     SC.log(s, `Election campaign: ${o.name}`, -o.cost);
     const chance = SC.electionChance(s);
@@ -1031,7 +1036,7 @@
   SC.polAct = function (s, id, now, rng) {
     rng = rng || Math.random;
     const info = SC.polActionInfo(s, id), p = SC.polState(s), t = s.gameTime || 0;
-    if (!info.a || !info.ready || !info.allowed || s.cash < info.cost || SC.polOut(s)) return null;
+    if (!info.a || !info.ready || !info.allowed || s.cash < info.cost || SC.polOut(s) || !SC.politicsOpen(s)) return null;
     s.cash -= info.cost; p.entered = true; p.cds[id] = t + info.a[4] * SC.DAY;
     if (info.cost) SC.log(s, info.a[1], -info.cost);
     const r = rng();
