@@ -1030,11 +1030,11 @@
   };
   // Political moves: [id, name, what it does, cost in days of income, cooldown days, minimum office]
   SC.POL_ACTIONS = [
-    ['babies', 'Kiss Some Babies', 'Usually +6 approval. Babies are unpredictable.', 0.03, 2, 0],
-    ['rally', 'Hold a Rally', '+8 approval, and the crowd fires up your team: everyone ×1.3 for a day.', 0.15, 4, 0],
-    ['debate', 'Debate on Live TV', 'Free. A coin flip: +15 approval, or −15.', 0, 3, 0],
-    ['lobby', 'Lobby for a Tax Loophole', 'No taxes for 2 days. 30% chance a journalist finds out (−25 approval and a fine).', 0.4, 6, 0],
-    ['contract', 'Win a Government Contract', 'Instant cash: about 2 days of income. 25% chance of a "conflict of interest" probe (−20 approval).', 0, 6, 2],
+    ['babies', 'Kiss Some Babies', 'Usually +6 approval. Babies are unpredictable.', 0.03, 1, 0],
+    ['rally', 'Hold a Rally', '+8 approval, and the crowd fires up your team: everyone ×1.3 for a day.', 0.15, 2, 0],
+    ['debate', 'Debate on Live TV', 'Free. A coin flip: +15 approval, or −15.', 0, 2, 0],
+    ['lobby', 'Lobby for a Tax Loophole', 'No taxes for a day. 30% chance a journalist finds out (−25 approval and a fine).', 0.05, 3, 0],
+    ['contract', 'Win a Government Contract', 'Instant cash: about a day of income. 25% chance of a "conflict of interest" probe (−20 approval).', 0, 3, 2],
   ];
   SC.polActionCost = (s, a) => (a[3] ? Math.max(1000, Math.ceil(SC.incomePerDay(s) * a[3] / 10) * 10) : 0);
   SC.polActionInfo = function (s, id) {
@@ -1055,10 +1055,10 @@
         return { good: true, text: 'Thousands chanted your company\'s name, slightly wrong. +8 approval, and everyone earns ×1.3 for a day.' };
       case 'debate': if (r < 0.5) { SC.addApproval(s, 15); return { good: true, text: 'You landed a perfect one-liner. It\'s a meme now. +15 approval.' }; }
         SC.addApproval(s, -15); return { good: false, text: 'You called the moderator "Mom". Twice. −15 approval.' };
-      case 'lobby': p.taxFreeUntil = t + 2 * SC.DAY;
-        if (r < 0.3) { SC.addApproval(s, -25); const fine = s.cash * 0.1; SC.spend(s, fine); SC.log(s, 'Fine for a sneaky loophole', -fine); return { good: false, text: `You got your 2 tax-free days, but a journalist found out. −25 approval and a ${SC.fmt(fine)} fine.` }; }
-        return { good: true, text: 'Your lobbyist found a loophole. No taxes for 2 days. Nobody noticed (yet).' };
-      case 'contract': { const cash = SC.incomePerDay(s) * 2; earn(s, cash); SC.log(s, 'Government contract', cash);
+      case 'lobby': p.taxFreeUntil = t + SC.DAY;
+        if (r < 0.3) { SC.addApproval(s, -25); const fine = s.cash * 0.1; SC.spend(s, fine); SC.log(s, 'Fine for a sneaky loophole', -fine); return { good: false, text: `You got your tax-free day, but a journalist found out. −25 approval and a ${SC.fmt(fine)} fine.` }; }
+        return { good: true, text: 'Your lobbyist found a loophole. No taxes for a day. Nobody noticed (yet).' };
+      case 'contract': { const cash = SC.incomePerDay(s); earn(s, cash); SC.log(s, 'Government contract', cash);
         if (r < 0.25) { SC.addApproval(s, -20); return { good: false, text: `You won ${SC.fmt(cash)} of government work, then an investigation into "conflicts of interest" started. −20 approval.` }; }
         return { good: true, text: `You won ${SC.fmt(cash)} of government work. Building a bridge to nowhere, but a very nice one.` }; }
     }

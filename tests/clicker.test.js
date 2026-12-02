@@ -529,3 +529,10 @@ test('politics only opens once this company is a unicorn', () => {
   s.unlocked.politics = true; s.unlocked.trophies = true; SC.endRun(s, 'ipo'); SC.newRun(s);
   assert.ok(!s.unlocked.politics && s.unlocked.trophies && !SC.politicsOpen(s));
 });
+
+test('political moves come back quickly', () => {
+  assert.ok(SC.POL_ACTIONS.every((a) => a[4] <= 3), 'no political move waits more than 3 days');
+  const s = SC.newState(); s.earned = 2e9; s.cash = 1e12; s.owned.granny = 50;
+  assert.ok(SC.polAct(s, 'babies', 0, () => 0)); assert.equal(SC.polAct(s, 'babies', 0, () => 0), null, 'short wait');
+  s.gameTime = SC.DAY; assert.ok(SC.polAct(s, 'babies', 0, () => 0), 'ready again after a day');
+});
