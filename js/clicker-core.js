@@ -331,9 +331,17 @@
   SC.hireMult = function (s, id) {
     return SC.UPGRADES.filter((u) => u.kind === 'hire' && u.target === id && s.upgrades.includes(u.id)).reduce((m, u) => m * u.mult, 1);
   };
+  /** Fame stars from past wins: the first 50 add 2% each (up to ×2), then each extra star adds a little less,
+   *  so even a huge pile of stars gives a strong head start without making a new bedroom startup trivial. */
+  SC.FAME_LINEAR = 50;
+  SC.FAME_POWER = 0.3;
+  SC.fameMult = function (s) {
+    const n = Math.max(0, s.stars || 0), L = SC.FAME_LINEAR;
+    return n <= L ? 1 + n * 0.02 : (1 + L * 0.02) * Math.pow(n / L, SC.FAME_POWER);
+  };
   SC.globalMult = function (s) {
     let m = SC.UPGRADES.filter((u) => u.kind === 'all' && s.upgrades.includes(u.id)).reduce((a, u) => a * u.mult, 1);
-    m *= 1 + s.stars * 0.02;           // fame from previous IPOs
+    m *= SC.fameMult(s);               // fame from previous wins
     m *= Math.pow(SC.MOVE_PERK, SC.stageIdx(s)); // bigger offices
     if (SC.office(s) >= 4) m *= 1.5;   // President
     if (SC.office(s) >= 5) m *= 2;     // Galactic Chancellor
@@ -360,7 +368,7 @@
   SC.AUTO_PCT_SHARE = 0.25; // robot taps only get a quarter of the "share of per-second money" that your own taps do
   SC.clickValue = function (s, now, auto) {
     const m = SC.UPGRADES.filter((u) => u.kind === 'click' && s.upgrades.includes(u.id)).reduce((a, u) => a * u.mult, 1) * SC.campaignMult(s, 'click');
-    let v = 1 * m * (1 + s.stars * 0.02);
+    let v = 1 * m * SC.fameMult(s);
     v += SC.baseCps(s) * SC.tapPct(s) * (auto ? SC.AUTO_PCT_SHARE : 1);
     return v * SC.buffMult(s, now, 'click') * (s.ousted ? SC.OUST.mult : 1);
   };
