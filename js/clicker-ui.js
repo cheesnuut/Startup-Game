@@ -416,9 +416,9 @@
     }).join('');
     const acts = SC.POL_ACTIONS.map(([id]) => {
       const inf = SC.polActionInfo(S, id), a = inf.a;
-      if (!inf.allowed) return `<div class="row mystery"><div class="info"><b>${esc(a[1])}</b><p>Become ${esc(SC.OFFICES[a[5]].name)} to unlock.</p></div></div>`;
+      if (!inf.allowed) return `<div class="row mystery locked"><div class="pic">${ART.pol[id]()}</div><div class="info"><b>${esc(a[1])}</b><p>${ic('lock')} Become ${esc(SC.OFFICES[a[5]].name)} to unlock.</p></div></div>`;
       const status = !inf.ready ? `<span class="chip soon">Ready in ${Math.ceil(inf.readyIn)} day${Math.ceil(inf.readyIn) === 1 ? '' : 's'}</span>` : `<span class="price">${inf.cost ? fmt(inf.cost) : 'Free'}</span>`;
-      return `<button class="row${inf.ready ? '' : ' waiting'}" data-act="polAct" data-id="${id}" data-cost="${inf.ready ? inf.cost : 'Infinity'}"><div class="info"><b>${esc(a[1])}</b><p>${esc(a[2])}</p><p>${status}</p></div></button>`;
+      return `<button class="row${inf.ready ? '' : ' waiting'}" data-act="polAct" data-id="${id}" data-cost="${inf.ready ? inf.cost : 'Infinity'}"><div class="pic">${ART.pol[id]()}</div><div class="info"><b>${esc(a[1])}</b><p>${esc(a[2])}</p><p>${status}</p></div></button>`;
     }).join('');
     return `<p class="hint">Run for office for big perks, if the voters like you. Your approval also changes the odds of every real-life move, but politics is risky: scandals hit more often, and if approval drops below ${SC.RECALL_BELOW}% you get voted out.</p>
       <div class="card polhead"><div class="polart">${ART.podium()}</div><div>
@@ -469,6 +469,7 @@
     if (r.won) {
       AUD.play('fanfare'); confetti(120);
       openModal(`<div class="art">${ART.podium()}</div><p class="gametitle">Election night</p><h2>You won! You are now ${esc(r.office.name)}</h2><p>You won with ${Math.round(r.chance * 100)}% odds. ${esc(r.office.perk)}</p>
+        ${(() => { const nm = SC.movesFor(SC.office(S)); return nm.length ? `<p><b>New political ${nm.length > 1 ? 'moves' : 'move'} unlocked:</b></p><div class="newmoves">${nm.map((a) => `<div><div class="pic">${ART.pol[a[0]]()}</div><span>${esc(a[1])}</span></div>`).join('')}</div>` : ''; })()}
         <p class="tip">${ic('bulb')} Real life: holding office comes with strict rules about conflicts of interest. Many business leaders step back from their companies while serving.</p>
         <div class="btns"><button class="btn" data-act="close">Victory speech!</button></div>`);
       if (r.office.id === 'president') setTimeout(() => phone(ART.sprite.rocket(), 'Elok', 'Congrats, Madam/Mister President. Can I be Secretary of Rockets? I\'ll bring my own rockets.'), 2500);

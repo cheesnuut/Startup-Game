@@ -1029,13 +1029,23 @@
     return { won: false, office: o, chance };
   };
   // Political moves: [id, name, what it does, cost in days of income, cooldown days, minimum office]
+  // More moves unlock as you climb: each office adds its own.
   SC.POL_ACTIONS = [
     ['babies', 'Kiss Some Babies', 'Usually +6 approval. Babies are unpredictable.', 0.03, 1, 0],
     ['rally', 'Hold a Rally', '+8 approval, and the crowd fires up your team: everyone ×1.3 for a day.', 0.15, 2, 0],
-    ['debate', 'Debate on Live TV', 'Free. A coin flip: +15 approval, or −15.', 0, 2, 0],
-    ['lobby', 'Lobby for a Tax Loophole', 'No taxes for a day. 30% chance a journalist finds out (−25 approval and a fine).', 0.05, 3, 0],
+    ['meme', 'Post a Silly Meme', 'Free. Usually +5 approval, but sometimes it flops (−6).', 0, 1, 0],
+    ['debate', 'Debate on Live TV', 'Free. A coin flip: +15 approval, or −15.', 0, 2, 1],
+    ['townhall', 'Hold a Town Hall', 'Free. Answer voters\' questions: usually +8 approval. Someone always asks about the llama.', 0, 2, 1],
+    ['potholes', 'Fix the Potholes', '+12 approval, every time. Nothing wins votes like smooth roads.', 0.25, 3, 1],
     ['contract', 'Win a Government Contract', 'Instant cash: about a day of income. 25% chance of a "conflict of interest" probe (−20 approval).', 0, 3, 2],
+    ['parade', 'Throw a Parade', '+10 approval, and a giant Bulby balloon makes everyone earn ×1.5 for a day.', 0.5, 3, 2],
+    ['lobby', 'Lobby for a Tax Loophole', 'No taxes for a day. 30% chance a journalist finds out (−25 approval and a fine).', 0.05, 3, 3],
+    ['ribbon', 'Cut a Giant Ribbon', 'Open a shiny new bridge: usually +14 approval. The scissors are very big.', 0.3, 3, 3],
+    ['snackday', 'Declare National Snack Day', '+15 approval, and the whole country takes a snack break: everyone earns ×2 for a day.', 1, 3, 4],
+    ['treaty', 'Sign a Space Peace Treaty', 'Free. +10 approval, and grateful planets send about 2 days of income in fruit baskets.', 0, 3, 5],
   ];
+  /** The political moves a given office unlocks. */
+  SC.movesFor = (office) => SC.POL_ACTIONS.filter((a) => a[5] === office);
   SC.polActionCost = (s, a) => (a[3] ? Math.max(1000, Math.ceil(SC.incomePerDay(s) * a[3] / 10) * 10) : 0);
   SC.polActionInfo = function (s, id) {
     const a = SC.POL_ACTIONS.find((x) => x[0] === id), p = SC.polState(s), t = s.gameTime || 0, ready = !p.cds[id] || t >= p.cds[id];
@@ -1061,6 +1071,19 @@
       case 'contract': { const cash = SC.incomePerDay(s); earn(s, cash); SC.log(s, 'Government contract', cash);
         if (r < 0.25) { SC.addApproval(s, -20); return { good: false, text: `You won ${SC.fmt(cash)} of government work, then an investigation into "conflicts of interest" started. −20 approval.` }; }
         return { good: true, text: `You won ${SC.fmt(cash)} of government work. Building a bridge to nowhere, but a very nice one.` }; }
+      case 'meme': if (r < 0.7) { SC.addApproval(s, 5); return { good: true, text: 'Your meme of Bulby in sunglasses went viral. +5 approval.' }; }
+        SC.addApproval(s, -6); return { good: false, text: 'You explained the joke in the caption. Nobody laughed. −6 approval.' };
+      case 'townhall': if (r < 0.75) { SC.addApproval(s, 8); return { good: true, text: 'You answered every question honestly, even the one about the llama. +8 approval.' }; }
+        SC.addApproval(s, -5); return { good: false, text: 'Someone asked about the llama. You panicked and said "what llama?". −5 approval.' };
+      case 'potholes': SC.addApproval(s, 12); return { good: true, text: 'Every pothole in town, fixed. The Sales Llama no longer falls in them. +12 approval.' };
+      case 'parade': SC.addApproval(s, 10); s.buffs.push({ label: 'Parade! Everyone ×1.5', cps: 1.5, until: now + SC.DAY });
+        return { good: true, text: 'A giant Bulby balloon floated down Main Street. +10 approval, and everyone earns ×1.5 for a day.' };
+      case 'ribbon': if (r < 0.8) { SC.addApproval(s, 14); return { good: true, text: 'Snip! The new bridge is open and everyone cheered. +14 approval.' }; }
+        SC.addApproval(s, 4); return { good: false, text: 'The scissors got stuck. You chewed through the ribbon. On live TV. Still +4 approval, somehow.' };
+      case 'snackday': SC.addApproval(s, 15); s.buffs.push({ label: 'Snack Day! Everyone ×2', cps: 2, until: now + SC.DAY });
+        return { good: true, text: 'National Snack Day! Grandma baked for the whole country. +15 approval, and everyone earns ×2 for a day.' };
+      case 'treaty': { const cash = SC.incomePerDay(s) * 2; earn(s, cash); SC.log(s, 'Fruit baskets from grateful planets', cash); SC.addApproval(s, 10);
+        return { good: true, text: `Peace across the galaxy! +10 approval, and planets sent ${SC.fmt(cash)} worth of fruit baskets. Mostly space bananas.` }; }
     }
     return null;
   };

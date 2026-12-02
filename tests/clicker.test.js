@@ -319,6 +319,7 @@ test('new places, hires and moves are all complete', () => {
   const art = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/clicker-art.js'), 'utf8');
   for (const m of SC.REAL_MOVES) assert.ok(art.includes(`${m[0]}: drawn('r-${m[0]}'`), `${m[0]} has a picture`);
   for (const h of SC.HIRES) assert.ok(art.includes(`${h.id}: drawn('${h.id}'`), `${h.id} has a sprite`);
+  for (const a of SC.POL_ACTIONS) assert.ok(art.includes(`${a[0]}: drawn('p-${a[0]}'`), `${a[1]} has a picture`);
   assert.ok(SC.REAL_MOVES.every((m, i, a) => !i || a[i - 1][2] <= m[2]), 'moves are listed cheapest first');
   const s = SC.newState(); s.unlocked.bills = true; s.owned.granny = 10;
   const team = SC.costs(s).team; s.upgrades.push('real_cfo');
@@ -535,4 +536,18 @@ test('political moves come back quickly', () => {
   const s = SC.newState(); s.earned = 2e9; s.cash = 1e12; s.owned.granny = 50;
   assert.ok(SC.polAct(s, 'babies', 0, () => 0)); assert.equal(SC.polAct(s, 'babies', 0, () => 0), null, 'short wait');
   s.gameTime = SC.DAY; assert.ok(SC.polAct(s, 'babies', 0, () => 0), 'ready again after a day');
+});
+
+test('more political moves unlock as you climb the offices, each with a picture', () => {
+  assert.ok(SC.POL_ACTIONS.length >= 12);
+  for (let o = 0; o < SC.OFFICES.length; o++) assert.ok(SC.movesFor(o).length >= 1, `${SC.OFFICES[o].name} unlocks a move`);
+  const s = SC.newState(); s.earned = 1e16; s.cash = 1e20; s.owned.granny = 50;
+  const p = SC.polState(s);
+  assert.equal(SC.polAct(s, 'treaty', 0, () => 0), null, 'locked until Galactic Chancellor');
+  for (const a of SC.POL_ACTIONS) {
+    p.office = a[5]; p.cds = {}; p.approval = 50;
+    const r = SC.polAct(s, a[0], 0, () => 0);
+    assert.ok(r && r.text, `${a[1]} works`);
+  }
+  assert.ok(SC.POL_ACTIONS.every((a) => a[4] <= 3));
 });

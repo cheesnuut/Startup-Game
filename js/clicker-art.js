@@ -373,6 +373,50 @@
   };
 
   // ------------------------------------------------------------------ office scenes (one per stage)
+  // ---------------------------------------------------------------- political moves (pictures for the Politics tab)
+  const heart = (x, y, r, fill) => shape([[x, y + r], [x - r, y], [x - r * 0.9, y - r * 0.6], [x - r * 0.4, y - r * 0.8], [x, y - r * 0.3], [x + r * 0.4, y - r * 0.8], [x + r * 0.9, y - r * 0.6], [x + r, y]], fill || '#ff4f6d', 0.2, 1.8);
+  const crowd = (y, n) => Array.from({ length: n }, (_, i) => blob(6 + i * (52 / (n - 1)), y, 5.5, 5.5, ['#ffd9b8', '#c68a5a', '#ffd9b8', '#8d5a3b', '#f2c4a0', '#ffd9b8'][i % 6], { sw: 1.8, w: 0.3 })).join('');
+  ART.pol = {
+    // Kiss Some Babies: a baby with a big lipstick kiss and a curl of hair
+    babies: drawn('p-babies', () => svg(`${box(14, 42, 36, 20, 9, '#bfe3ff', { sw: 2.2 })}${blob(32, 28, 17, 16, SKIN, { sw: 2.4 })}${line([[30, 13], [33, 9], [36, 12], [33, 14]], 0.2, 2)}
+      ${face(32, 28, 1.1, 'rings')}${heart(44, 36, 5, '#ff4f6d')}${blob(18, 34, 3, 2, '#ffb3c7', { sw: 0.01, w: 0.2 })}${sparkle(54, 18, 4)}`)),
+    // Hold a Rally: a megaphone shouting over a crowd
+    rally: drawn('p-rally', () => svg(`${shape([[8, 20], [30, 10], [30, 36], [8, 26]], '#ff4f6d', 0.4, 2.4)}${box(2, 18, 8, 10, 2, '#fff', { sw: 2.2 })}${line([[14, 26], [16, 34]], 0.2, 2.6)}
+      ${line([[36, 14], [44, 10]], 0.4, 2.2)}${line([[37, 23], [47, 23]], 0.4, 2.2)}${line([[36, 32], [44, 36]], 0.4, 2.2)}${crowd(54, 6)}${line([[50, 30], [50, 44]], 0.3, 1.8)}${box(44, 22, 14, 9, 1, '#ffd23f', { sw: 1.8 })}`)),
+    // Post a Silly Meme: a phone with a laughing face and LOL
+    meme: drawn('p-meme', () => svg(`${box(16, 3, 32, 58, 6, '#7a5cff')}${box(20, 9, 24, 40, 3, '#fff', { sw: 2 })}${blob(32, 25, 9, 9, '#ffd84a', { sw: 2 })}${face(32, 24, 0.7, 'gape')}
+      ${txt(32, 45, 8, 'LOL', '#ff4f9a')}${dot(32, 55, 1.8, '#fff')}${heart(52, 12, 4)}${heart(10, 20, 3)}`)),
+    // Debate on Live TV: two podiums and clashing speech bubbles
+    debate: drawn('p-debate', () => svg(`${shape([[4, 42], [22, 42], [20, 62], [6, 62]], '#3a86ff', 0.3, 2.2)}${shape([[42, 42], [60, 42], [58, 62], [44, 62]], '#ff4f6d', 0.3, 2.2)}${head(13, 34, 7)}${head(51, 34, 7)}
+      ${box(2, 4, 26, 17, 6, '#fff', { sw: 2 })}${txt(15, 17, 11, '!!')}${box(36, 4, 26, 17, 6, '#fff', { sw: 2 })}${txt(49, 17, 11, '?!')}${sparkle(32, 30, 5)}`)),
+    // Hold a Town Hall: a microphone and a crowd with one hand up
+    townhall: drawn('p-townhall', () => svg(`${box(8, 2, 48, 14, 3, '#cfd8e3', { sw: 2 })}${txt(32, 12.5, 7.5, 'TOWN HALL')}${line([[32, 16], [32, 30]], 0.2, 2.6)}${blob(32, 33, 4, 5, '#555', { sw: 2 })}
+      ${line([[46, 50], [50, 30]], 0.4, 3)}${blob(50, 27, 4, 4, SKIN, { sw: 2 })}${crowd(55, 5)}`)),
+    // Fix the Potholes: a traffic cone next to a hole with a worried llama ear poking out
+    potholes: drawn('p-potholes', () => svg(`${box(0, 40, 64, 24, 2, '#8a8f9c', { sw: 2.2 })}${line([[4, 52], [14, 52]], 0.3, 2.4, '#fff')}${line([[50, 52], [60, 52]], 0.3, 2.4, '#fff')}
+      ${blob(32, 52, 13, 5, '#2b2b2b', { sw: 2.2 })}${shape([[27, 50], [29, 40], [32, 50]], '#f3ead7', 0.2, 1.8)}
+      ${shape([[44, 40], [50, 12], [56, 40]], '#ff8a2a', 0.3, 2.2)}${line([[46, 30], [54, 30]], 0.2, 3, '#fff')}${box(40, 38, 20, 4, 1, '#ff8a2a', { sw: 2 })}
+      ${line([[8, 40], [20, 14]], 0.3, 3, '#8b5a2b')}${shape([[17, 18], [24, 10], [28, 14], [21, 22]], '#cfd8e3', 0.2, 2)}${sparkle(10, 10, 4)}`)),
+    // Win a Government Contract: an official document with a red seal and a pen
+    contract: drawn('p-contract', () => svg(`${box(10, 4, 38, 52, 2, '#fff')}${txt(29, 15, 7, 'OFFICIAL')}${[22, 27, 32, 37].map((y) => line([[15, y], [42, y]], 0.4, 1.4)).join('')}
+      ${star(38, 46, 9, 5, '#ff4f6d')}${line([[14, 47], [26, 45]], 0.5, 1.6)}${line([[44, 60], [60, 30]], 0.3, 4)}${line([[59, 32], [61, 28]], 0.1, 4, '#ffd23f')}`)),
+    // Throw a Parade: a giant Bulby balloon with confetti
+    parade: drawn('p-parade', () => svg(`${blob(30, 22, 17, 18, '#ffd84a', { sw: 2.4 })}${face(30, 22, 0.9)}${box(24, 38, 12, 6, 2, '#cfd8e3', { sw: 2 })}
+      ${line([[26, 44], [16, 62]], 0.4, 1.4)}${line([[34, 44], [44, 62]], 0.4, 1.4)}${[[6, 8, '#ff4f6d'], [54, 10, '#3a86ff'], [58, 30, '#2fb35c'], [4, 34, '#b48cff'], [50, 50, '#ff9f43']].map(([x, y, c]) => box(x, y, 4, 4, 1, c, { sw: 1.2, w: 0.2 })).join('')}`)),
+    // Lobby for a Tax Loophole: a sneaky briefcase with a TAX paper sliding out, stamped 0%
+    lobby: drawn('p-lobby', () => svg(`${box(6, 24, 46, 32, 4, '#8b5a2b')}${box(22, 18, 14, 7, 2, 'none', { sw: 2.4 })}${line([[6, 36], [52, 36]], 0.3, 2)}${box(26, 33, 6, 6, 1, '#ffd23f', { sw: 1.6 })}
+      ${shape([[34, 6], [60, 10], [56, 30], [30, 26]], '#fff', 0.3, 2)}${txt(45, 17, 7, 'TAX')}${txt(45, 26, 8, '0%', '#2fb35c')}`)),
+    // Cut a Giant Ribbon: huge scissors over a red ribbon and bow
+    ribbon: drawn('p-ribbon', () => svg(`${line([[0, 40], [64, 40]], 0.5, 7, '#ff4f6d')}${shape([[32, 40], [20, 30], [20, 50]], '#ff4f6d', 0.3, 2)}${shape([[32, 40], [44, 30], [44, 50]], '#ff4f6d', 0.3, 2)}${blob(32, 40, 4, 4, '#d6334f', { sw: 2 })}
+      ${line([[10, 6], [40, 30]], 0.3, 4, '#cfd8e3')}${line([[10, 30], [40, 8]], 0.3, 4, '#cfd8e3')}${blob(48, 32, 6, 6, 'none', { sw: 3 })}${blob(46, 10, 6, 6, 'none', { sw: 3 })}${sparkle(56, 56, 5)}`)),
+    // Declare National Snack Day: a cookie, chips and a little flag
+    snackday: drawn('p-snackday', () => svg(`${line([[50, 4], [50, 40]], 0.3, 2.2)}${shape([[50, 5], [62, 9], [50, 14]], '#ff4f6d', 0.2, 1.8)}${blob(22, 30, 16, 16, '#d9a066', { sw: 2.4 })}
+      ${[[16, 24], [26, 22], [20, 34], [29, 33], [14, 31]].map(([x, y]) => dot(x, y, 2, '#5a3825')).join('')}${box(36, 38, 22, 24, 4, '#ffd23f')}${txt(47, 53, 7, 'CHIPS')}${face(22, 30, 0.6, 'meh').replace(/#161616/g, '#5a3825')}`)),
+    // Sign a Space Peace Treaty: a scroll signed by an alien and you, with a little planet
+    treaty: drawn('p-treaty', () => svg(`${blob(52, 12, 9, 9, '#b48cff', { sw: 2 })}${blob(52, 12, 15, 3, 'none', { sw: 1.8 })}${dot(10, 8, 1.5, '#ffd23f')}${dot(24, 4, 1.2, '#ffd23f')}
+      ${box(6, 22, 44, 36, 3, '#fff3d6')}${box(2, 20, 8, 40, 4, '#e8c9a3', { sw: 2 })}${txt(29, 33, 7, 'PEACE')}${line([[12, 44], [24, 41], [28, 45]], 0.4, 1.8, '#2fb35c')}${line([[32, 45], [44, 42]], 0.4, 1.8)}${heart(28, 52, 3)}`)),
+  };
+
   const cloud = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="0" cy="0" rx="22" ry="12" fill="#fff"/><ellipse cx="16" cy="-8" rx="16" ry="12" fill="#fff"/><ellipse cx="-14" cy="-5" rx="12" ry="9" fill="#fff"/></g>`;
   const plant = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-10 0 h20 l-3 18 h-14z" fill="#ff7b54" ${st}/><ellipse cx="-8" cy="-10" rx="7" ry="13" fill="#3ecf6e" ${st} transform="rotate(-25 -8 -10)"/><ellipse cx="8" cy="-10" rx="7" ry="13" fill="#2fb35c" ${st} transform="rotate(25 8 -10)"/><ellipse cx="0" cy="-16" rx="6" ry="14" fill="#47de7c" ${st}/></g>`;
   const scene = (inner) => `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><filter id="scrawl" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></defs><g filter="url(#scrawl)">${inner}</g></svg>`;
