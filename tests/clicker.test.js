@@ -488,6 +488,15 @@ test('autoclickers are rentable boosts only', () => {
   for (let i = 0; i < 70; i++) SC.tick(s, 1, i); assert.equal(SC.autoRate(s), 0, 'and they wear off');
 });
 
+test('Fame stars give a head start without breaking a new startup', () => {
+  const s = SC.newState();
+  const x = (n) => { s.stars = n; return SC.fameMult(s); };
+  assert.equal(x(0), 1); assert.equal(x(10), 1.2); assert.equal(x(50), 2, 'first 50 stars: +2% each');
+  assert.ok(x(51) > x(50) && x(1000) > x(500), 'more stars always helps');
+  assert.ok(x(29247) > 10 && x(29247) < 20, 'a giant pile of stars is a big boost, not ×586');
+  s.stars = 29247; assert.ok(SC.clickValue(s, 0) < 20, 'a brand-new bedroom tap stays small');
+});
+
 test('a new startup starts fresh: only Fame, trophies and lifetime records carry over', () => {
   const s = SC.newState('Chesnut'); s.earned = 1e18; s.allTime = 1e18; s.stage = 7; s.stars = 10;
   Object.assign(s.owned, { granny: 50, multiverse: 3 }); s.upgrades.push('real_church');

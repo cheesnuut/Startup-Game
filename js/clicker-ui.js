@@ -398,6 +398,9 @@
   }
 
   // ---------------------------------------------------------------- politics
+  /** The Fame multiplier, rounded for people. */
+  function fameX() { const m = SC.fameMult(S); return m < 10 ? m.toFixed(2).replace(/\.?0+$/, '') : m.toFixed(1).replace(/\.0$/, ''); }
+
   function viewPolitics() {
     const p = SC.polState(S), office = SC.office(S), t = S.gameTime || 0, nx = SC.nextOffice(S), odds = Math.round(SC.approvalOdds(S) * 100);
     const tone = p.approval >= 60 ? 'good' : p.approval >= 35 ? '' : 'bad';
@@ -565,7 +568,7 @@
     return `<p class="hint">${S.achievements.length} of ${SC.ACH.length} trophies collected.</p><div class="trophies">${SC.ACH.map(([id, name, desc]) => {
       const got = S.achievements.includes(id);
       return `<div class="trophy ${got ? '' : 'locked'}"><div class="medal">${got ? ic('trophy') : ic('lock')}</div><b>${got ? esc(name) : '???'}</b>${esc(desc)}</div>`;
-    }).join('')}</div>${S.stars ? `<p class="hint" style="margin-top:12px">${ic('star')} Fame stars: ${S.stars} (+${S.stars * 2}% to everything) · IPOs: ${S.ipos}</p>` : ''}`;
+    }).join('')}</div>${S.stars ? `<p class="hint" style="margin-top:12px">${ic('star')} Fame stars: ${S.stars.toLocaleString('en-US')} (everything earns ×${fameX()}) · IPOs: ${S.ipos}</p>` : ''}`;
   }
 
   // live numbers & which buttons are affordable (no re-render, so taps never get lost)
@@ -588,7 +591,7 @@
       if (al && !a) { a = document.createElement('button'); a.id = 'alertBtn'; a.className = 'alert'; a.dataset.act = 'problem'; $('stage').appendChild(a); }
       if (a) { if (al) { a.innerHTML = al; a.dataset.act = S.ousted ? 'ousted' : 'problem'; } else a.remove(); }
     }
-    const own = `${S.legendCrowned ? '👑 Legend · ' : ''}Day ${SC.day(S)} · You own ${Math.round(S.ownership)}%${S.stars ? ` · ${ic('star')} ${S.stars}` : ''}`;
+    const own = `${S.legendCrowned ? '👑 Legend · ' : ''}Day ${SC.day(S)} · You own ${Math.round(S.ownership)}%${S.stars ? ` · ${ic('star')} ${S.stars.toLocaleString('en-US')}` : ''}`;
     if (own !== ownerHtml) { ownerHtml = own; $('owner').innerHTML = own; }
     const lvl = SC.ideaLevel(S), tag = `${ic(lvl >= 5 ? 'office' : lvl ? 'laptop' : 'bulb')} ${SC.IDEA_FORMS[lvl].name} · ${fmt(SC.clickValue(S, t))} per tap`;
     if (tag !== ideaTagHtml) { ideaTagHtml = tag; $('ideaTag').innerHTML = tag; }
@@ -950,7 +953,8 @@
       case 'newRun': {
         SC.newRun(S); closeModal(true); shownIdea = -1; stageShown = -1; crewSig = ''; paneSig = '';
         renderIdea(false); renderStage(true); renderTabs(); renderPanel(true); liveUpdate(); save();
-        toast(':sparkle: A brand new startup! Your Fame stars make everything earn more.');
+        newsI = 0; showNews(SC.news(S)[0]);
+        toast(`:sparkle: A brand new startup! Your Fame stars make everything earn ×${fameX()}.`);
         break;
       }
       case 'problem': problemModal(); break;
@@ -1144,7 +1148,7 @@
       <tr><td>Total earned</td><td>${fmt(f.earned)}</td></tr><tr><td>You owned</td><td>${Math.round(f.ownership)}%</td></tr>
       ${f.win ? `<tr><td>Your payout</td><td class="plus">${fmt(f.payout)}</td></tr>` : ''}<tr><td>Trophies</td><td>${S.achievements.length} of ${SC.ACH.length}</td></tr>
       <tr class="sum"><td>Fame earned</td><td>${ic('star')} +${f.gain}</td></tr></table>
-      <p class="hint" style="margin-top:10px">Your next startup keeps your Fame stars (+2% to everything each), trophies and everything you've learned.</p>
+      <p class="hint" style="margin-top:10px">Your next startup keeps your Fame stars (everything earns ×${fameX()}), trophies and everything you've learned.</p>
       <div class="btns"><button class="btn pink" data-act="newRun">Start a new startup</button></div>`);
     modal.querySelector('.modal').classList.add('ending');
   }
@@ -1378,7 +1382,7 @@
   function ipoModal() {
     const pay = SC.valuation(S) * S.ownership / 100, stars = Math.max(1, SC.starsFor(S));
     openModal(`<div class="art">${ART.sprite.unicorn()}</div><h2>Go public?</h2><p>Your company is worth about <b>${fmt(SC.valuation(S))}</b>. You own ${Math.round(S.ownership)}%, so your shares are worth <b>${fmt(pay)}</b>.</p>
-      <p>Going public <b>ends this game</b> as a win. Your next startup gets <b>${ic('star')} Fame stars</b> (each star = +2% to everything). Trophies, tutorials and Mom's opinion of you carry over.</p>
+      <p>Going public <b>ends this game</b> as a win. Your next startup gets <b>${ic('star')} Fame stars</b> (they make everything earn more: the first 50 add 2% each, then each extra star adds a bit less). Trophies, tutorials and Mom's opinion of you carry over.</p>
       <p class="tip">${ic('bulb')} This is why owning more of your company matters: fewer investor slices means more stars.</p>
       <div class="btns"><button class="btn sun" data-act="doIpo">${ic('bell')} Ring the bell!</button><button class="btn white" data-act="close">Not yet</button></div>`);
   }
