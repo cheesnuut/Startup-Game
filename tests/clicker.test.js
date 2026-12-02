@@ -487,3 +487,25 @@ test('autoclickers are rentable boosts only', () => {
   SC.runCampaign(s, 'robotfinger', () => 0); assert.equal(SC.autoRate(s), SC.CAMPAIGNS.robotfinger[1]);
   for (let i = 0; i < 70; i++) SC.tick(s, 1, i); assert.equal(SC.autoRate(s), 0, 'and they wear off');
 });
+
+test('a new startup starts fresh: only Fame, trophies and lifetime records carry over', () => {
+  const s = SC.newState('Chesnut'); s.earned = 1e18; s.allTime = 1e18; s.stage = 7; s.stars = 10;
+  Object.assign(s.owned, { granny: 50, multiverse: 3 }); s.upgrades.push('real_church');
+  s.pol = { approval: 100, office: 5, entered: true, mixedUntil: 99, cds: {} };
+  s.legendCrowned = true; s.legends = 1; s.rexBeaten = true; s.miracles = 1; s.duelWins = 1;
+  s.ousted = { at: 0 }; s.comebacks = 2; s.hype = 50; s.acqOffer = { price: 1 }; s.achievements.push('legend');
+  SC.endRun(s, 'ipo'); SC.newRun(s);
+  assert.equal(SC.office(s), 0, 'no inherited office or its ×1.5/×2 perks');
+  assert.ok(!s.legendCrowned && !s.rexBeaten && !s.miracles && !s.ousted && !s.comebacks && !s.acqOffer && !s.hype, 'crown, battle and scandal reset');
+  assert.ok(!SC.news(s).some((h) => SC.mixedHeadlines(s).includes(h)), 'no old politics headlines');
+  assert.equal(SC.claimLegend(s), null, 'no instant Legend retirement on day 1');
+  assert.equal(s.cash, 0); assert.equal(SC.totalOwned(s), 0); assert.equal(s.upgrades.length, 0);
+  assert.ok(s.stars > 10 && s.allTime === 1e18 && s.legends === 1 && s.duelWins === 1 && s.achievements.includes('legend'), 'lifetime records kept');
+  const vis = SC.hireVisibility(s); assert.equal(vis.filter((v) => v === 'shown').length, 0, 'hires are discovered again as this company grows');
+  assert.equal(vis[0], 'mystery');
+  // an old save that already leaked gets repaired on load
+  const old = SC.newState('Leaky'); old.stage = 0; old.earned = 5e4; old.legendCrowned = true; old.rexBeaten = true; old.miracles = 1;
+  old.pol = { approval: 100, office: 4, entered: true, mixedUntil: 40, cds: {} };
+  SC.migrate(old);
+  assert.ok(!old.legendCrowned && !old.rexBeaten && !old.miracles && SC.office(old) === 0);
+});

@@ -315,6 +315,18 @@
       }).filter((u, i, a) => a.indexOf(u) === i && SC.UPGRADES.some((x) => x.id === u) || ['click1', 'click2', 'click3', 'hustle'].includes(u));
       s.owned = owned; s.v = 2;
     }
+    SC.repairLeaks(s);
+    return s;
+  };
+  /** Saves from before the new-startup fix could inherit the last company's politics, Legend crown and
+   *  space battle. Undo anything this company can't have earned yet. */
+  SC.repairLeaks = function (s) {
+    const st = s.stage || 0, p = s.pol;
+    if (s.legendCrowned && st < 7) s.legendCrowned = false;
+    if (s.rexBeaten && st < 6) { s.rexBeaten = false; s.miracles = 0; }
+    if (p && p.office > 0 && s.earned < SC.OFFICES[p.office].need) delete s.pol;
+    else if (p && p.mixedUntil > (s.dayIndex || 0) + SC.MIXED_DAYS) p.mixedUntil = 0;
+    if (s.comebacks && !s.ousters) s.comebacks = 0;
     return s;
   };
 
@@ -460,11 +472,11 @@
     const taxDay = s.unlocked.bills ? perDay * SC.taxRate(s) : 0;
     return { perSec, perDay, upkeepDay, taxDay, profitDay: perDay - upkeepDay - taxDay };
   };
-  /** A hire is visible once you're close to affording it or already own one; the next one shows as a mystery. */
+  /** A hire is visible once this company is close to affording it or already owns one; the next one shows as a mystery. */
   SC.hireVisibility = function (s) {
     let shownLocked = false;
     return SC.HIRES.map((h) => {
-      if ((s.owned[h.id] || 0) > 0 || s.allTime >= h.cost * 0.6) return 'shown';
+      if ((s.owned[h.id] || 0) > 0 || s.earned >= h.cost * 0.6) return 'shown';
       if (!shownLocked) { shownLocked = true; return 'mystery'; }
       return 'hidden';
     });
@@ -790,8 +802,10 @@
   /** Start a new company, keeping fame, trophies and what you've learned. */
   SC.newRun = function (s) {
     const f = s.finished || { gain: 0 };
-    const keep = { name: s.name, allTime: s.allTime, stars: s.stars + f.gain, ipos: s.ipos, acquisitions: s.acquisitions, empires: s.empires, achievements: s.achievements, tutorials: s.tutorials, mom: s.mom, unlocked: s.unlocked, goldens: s.goldens, hurdles: s.hurdles, scams: s.scams, problemsFixed: s.problemsFixed, billsOnTime: s.billsOnTime, buyQty: s.buyQty, created: s.created, visited: s.visited, look: s.look, maxStage: s.maxStage };
-    Object.assign(s, SC.newState(s.name), keep);
+    // Lifetime things carry over; everything else (politics, the Legend crown, the space battle, scandals...) starts fresh.
+    const keep = { legends: s.legends, duelWins: s.duelWins, fired: s.fired, name: s.name, allTime: s.allTime, stars: s.stars + f.gain, ipos: s.ipos, acquisitions: s.acquisitions, empires: s.empires, achievements: s.achievements, tutorials: s.tutorials, mom: s.mom, unlocked: s.unlocked, goldens: s.goldens, hurdles: s.hurdles, scams: s.scams, problemsFixed: s.problemsFixed, billsOnTime: s.billsOnTime, buyQty: s.buyQty, created: s.created, visited: s.visited, look: s.look, maxStage: s.maxStage };
+    for (const k of Object.keys(s)) delete s[k];
+    Object.assign(s, SC.newState(keep.name), keep);
     s.lastPitch = -1e9;
     return f;
   };
