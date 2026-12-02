@@ -1008,6 +1008,7 @@
   ];
   // Founders who go into politics in real life are usually already billionaires: here it opens once this company is a unicorn.
   SC.POLITICS_AT = 1e9;
+  SC.RERUN_DAYS = 1; // after losing an election, how long until you can run again
   SC.politicsOpen = (s) => s.earned >= SC.POLITICS_AT;
   SC.RECALL_BELOW = 20;
   SC.polState = (s) => (s.pol = s.pol || { approval: 50, office: 0, entered: false, nextRun: 0, cds: {}, taxFreeUntil: 0, elections: 0, wins: 0 });
@@ -1025,7 +1026,7 @@
     SC.log(s, `Election campaign: ${o.name}`, -o.cost);
     const chance = SC.electionChance(s);
     if ((rng || Math.random)() < chance) { p.office++; p.wins++; SC.addApproval(s, -5); return { won: true, office: o, chance }; }
-    SC.addApproval(s, -10); p.nextRun = t + 5 * SC.DAY;
+    SC.addApproval(s, -10); p.nextRun = t + SC.RERUN_DAYS * SC.DAY;
     return { won: false, office: o, chance };
   };
   // Political moves: [id, name, what it does, cost in days of income, cooldown days, minimum office]

@@ -410,7 +410,7 @@
       if (held) act = `<span class="chip ok">${k === office ? 'Your office' : 'Done'}</span>`;
       else if (next && S.earned < o.need) act = `<span class="hint">Earn ${fmt(o.need)} in total to be taken seriously</span>`;
       else if (next && SC.polOut(S)) act = '<span class="hint">You stepped down. Rejoin politics below to run again</span>';
-      else if (next && t < p.nextRun) act = `<span class="hint">You can run again in ${Math.ceil((p.nextRun - t) / SC.DAY)} day(s)</span>`;
+      else if (next && t < p.nextRun) act = `<span class="hint">${p.nextRun - t > SC.DAY ? `You can run again in ${Math.ceil((p.nextRun - t) / SC.DAY)} days` : 'You can run again in under a minute'}</span>`;
       else if (next) act = `<button class="btn sun" data-act="runOffice" data-cost="${o.cost}">${ic('podium')} Run for ${esc(o.name)}: ${fmt(o.cost)} · ${Math.round(SC.electionChance(S) * 100)}% chance</button>`;
       return `<div class="row polrow${held ? ' held' : ''}"><div class="info"><b>${esc(o.name)}</b><p>${esc(o.perk)}</p>${act}</div></div>`;
     }).join('');
@@ -475,7 +475,7 @@
       if (r.office.id === 'president') setTimeout(() => phone(ART.sprite.rocket(), 'Elok', 'Congrats, Madam/Mister President. Can I be Secretary of Rockets? I\'ll bring my own rockets.'), 2500);
     } else {
       AUD.play('sad');
-      openModal(`<div class="art">${ART.podium()}</div><p class="gametitle">Election night</p><h2>You lost the race for ${esc(r.office.name)}</h2><p>Your chance was ${Math.round(r.chance * 100)}%. The campaign money is gone and your approval dropped. You can run again in 5 days.</p>
+      openModal(`<div class="art">${ART.podium()}</div><p class="gametitle">Election night</p><h2>You lost the race for ${esc(r.office.name)}</h2><p>Your chance was ${Math.round(r.chance * 100)}%. The campaign money is gone and your approval dropped. You can run again ${SC.RERUN_DAYS === 1 ? 'tomorrow' : `in ${SC.RERUN_DAYS} days`} (1 day = 1 minute).</p>
         <p class="tip">${ic('bulb')} Tip: kiss some babies and hold rallies to raise your approval before you run again.</p>
         <div class="btns"><button class="btn" data-act="close">Concede gracefully</button></div>`);
     }

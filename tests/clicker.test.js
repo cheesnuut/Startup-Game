@@ -377,7 +377,7 @@ test('politics: elections depend on approval, offices give perks, unpopular poli
   const lose = SC.runForOffice(s, () => 0.99);
   assert.ok(lose && !lose.won && SC.office(s) === 0 && s.pol.approval === 40);
   assert.equal(SC.runForOffice(s, () => 0), null, 'must wait before running again');
-  s.gameTime = 6 * SC.DAY;
+  s.gameTime = SC.RERUN_DAYS * SC.DAY; assert.ok(SC.RERUN_DAYS <= 1, 'a quick rematch');
   const win = SC.runForOffice(s, () => 0);
   assert.ok(win.won && SC.office(s) === 1 && SC.costs(s).rent === rent * 0.75, 'councillor: cheaper rent');
   s.pol.office = 3; assert.equal(SC.taxRate(s), tax / 2, 'governor: half tax');
