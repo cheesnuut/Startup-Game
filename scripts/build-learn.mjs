@@ -101,10 +101,14 @@ ul,ol{padding-left:24px}li{margin:4px 0}
 .guides a{display:block;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:12px 16px;text-decoration:none;color:var(--ink);box-shadow:0 3px 0 var(--ink)}
 .guides a{display:grid;grid-template-columns:56px 1fr;column-gap:12px;align-items:center}.guides .gi{grid-row:span 2;width:56px}.guides .gi svg{width:100%;height:auto;display:block}
 .guides b{font-family:Fredoka,system-ui,sans-serif;font-size:19px}.guides span{display:block;color:var(--muted);font-size:15px;line-height:1.45;margin-top:2px}
-footer{max-width:760px;margin:0 auto 30px;padding:0 14px;font-size:14px;color:#1d3b4d;text-align:center}
+footer{max-width:760px;margin:0 auto 30px;padding:0 14px;font-size:14px;color:#1d3b4d;text-align:center}footer nav{margin-bottom:6px;font-size:15px;line-height:1.9}
 footer a{color:#1d3b4d}
 @media (max-width:600px){.bar .sub{display:none}.bar .brand{font-size:17px}body{font-size:17px}article,.card{padding:16px 16px}.bar{padding:6px 10px}}
 `;
+
+/** The links every page shows at the bottom (the game's homepage shows the same set). */
+export const SITE_LINKS = [['/', 'Play the game'], ['/how-to-play', 'How to play'], ['/learn/', 'Guides'], ['/glossary', 'Glossary'], ['/about', 'About'], ['/contact', 'Contact'], ['/privacy', 'Privacy policy']]
+  .map(([href, label]) => `<a href="${href}">${label}</a>`).join(' · ');
 
 const page = ({ title, description, path, body }) => `<!DOCTYPE html>
 <html lang="en">
@@ -131,14 +135,29 @@ const page = ({ title, description, path, body }) => `<!DOCTYPE html>
 <main>
 ${body}
 </main>
-<footer><a href="/learn/">All guides</a> · <a href="/">Play How to Startup</a> · <a href="/privacy">Privacy policy</a><br>General information to help you get started, not legal, tax or financial advice.</footer>
+<footer><nav aria-label="Site">${SITE_LINKS}</nav>General information to help you get started, not legal, tax or financial advice.</footer>
 <script src="/js/ads-config.js"></script>
 <script src="/js/ads.js"></script>
 </body>
 </html>
 `;
 
-export function buildLearn(out, dir = 'content/learn') {
+/** Site pages (About, How to play, Contact, Glossary) from content/pages/*.md, served at /<name>. */
+function buildPages(out, dir) {
+  return readdirSync(dir).filter((f) => /^[a-z0-9-]+\.md$/.test(f)).sort().map((f) => {
+    const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(readFileSync(`${dir}/${f}`, 'utf8'));
+    if (!m) throw new Error(`${f}: missing front matter`);
+    const meta = Object.fromEntries(m[1].split('\n').map((l) => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
+    for (const k of ['title', 'description']) if (!meta[k]) throw new Error(`${f}: missing ${k}`);
+    const slug = f.replace(/\.md$/, ''), html = markdown(m[2].trim());
+    const body = `<article>\n<h1>${esc(meta.title)}</h1>\n${html.replace('<p>', '<p class="lede">')}\n</article>`;
+    writeFileSync(`${out}/${slug}.html`, page({ title: `${meta.title} · How to Startup`, description: meta.description, path: `/${slug}`, body }));
+    return { ...meta, slug, words: m[2].split(/\s+/).length };
+  });
+}
+
+export function buildLearn(out, dir = 'content/learn', pagesDir = 'content/pages') {
+  const pages = buildPages(out, pagesDir);
   const guides = readGuides(dir);
   mkdirSync(`${out}/learn`, { recursive: true });
   guides.forEach((g, i) => {
@@ -162,7 +181,7 @@ ${nav}`;
 <div class="game"><b>Want to practise first?</b> How to Startup is a free, silly game where you grow a pretend company from your bedroom to the moon. It's a fun way to feel how bills, hiring, investors and growth fit together. <a href="/">Play the game</a></div>
 </div>`;
   writeFileSync(`${out}/learn/index.html`, page({ title: 'Learn how to start a startup · How to Startup', description: 'Free plain-English guides to starting a startup: finding an idea, talking to customers, building a first version, money, registering, first customers, raising money and hiring.', path: '/learn/', body: index }));
-  const urls = ['/', '/learn/', ...guides.map((g) => `/learn/${g.slug}`), '/privacy'];
+  const urls = ['/', '/learn/', ...guides.map((g) => `/learn/${g.slug}`), ...pages.map((p) => `/${p.slug}`), '/privacy'];
   writeFileSync(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
   writeFileSync(`${out}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
   return guides;

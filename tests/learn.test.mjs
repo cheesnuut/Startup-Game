@@ -10,6 +10,7 @@ test('the Learn guides build into real pages with working links', () => {
   const guides = buildLearn(out);
   assert.ok(guides.length >= 8, 'at least eight guides');
   const pages = new Set(['/', '/learn/', '/privacy', ...guides.map((g) => `/learn/${g.slug}`)]);
+  for (const p of ['about', 'contact', 'how-to-play', 'glossary']) { assert.ok(existsSync(`${out}/${p}.html`), `${p} page built`); pages.add(`/${p}`); }
   for (const g of guides) {
     const words = g.body.split(/\s+/).length;
     assert.ok(words >= 150 && words <= 450, `${g.slug} is substantial but short (${words} words)`);
@@ -21,6 +22,10 @@ test('the Learn guides build into real pages with working links', () => {
       if (/\.(svg|png|jpg|css|js)$/.test(href)) continue;
       assert.ok(pages.has(href), `${g.slug} links to ${href}, which doesn't exist`);
     }
+  }
+  for (const p of ['about', 'contact', 'how-to-play', 'glossary']) {
+    const html = readFileSync(`${out}/${p}.html`, 'utf8');
+    for (const [, href] of html.matchAll(/href="(\/[^"#]*)"/g)) if (!/\.(svg|png|jpg|css|js)$/.test(href)) assert.ok(pages.has(href), `${p} links to ${href}, which doesn't exist`);
   }
   assert.ok(existsSync(`${out}/learn/index.html`) && existsSync(`${out}/sitemap.xml`) && existsSync(`${out}/robots.txt`));
   const ui = readFileSync(new URL('../js/clicker-ui.js', import.meta.url), 'utf8');

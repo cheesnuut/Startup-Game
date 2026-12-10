@@ -1345,6 +1345,12 @@
     ['first-customers', 'How to get your first 100 customers'],
     ['raising-money', 'Should you raise money? Investors explained'],
     ['first-hires', 'Your first hires (and when AI is enough)'],
+    ['pricing', 'How to price your product'],
+    ['marketing-on-a-budget', 'Marketing on a tiny budget'],
+    ['cash-flow', 'Cash flow, explained simply'],
+    ['pitching', 'How to pitch your idea in 60 seconds'],
+    ['common-mistakes', '10 common first-time founder mistakes'],
+    ['look-after-yourself', 'Looking after yourself while you build'],
   ];
   function menuModal() {
     AUD.play('click');
@@ -1359,7 +1365,7 @@
       <h3>${ic('book')} Learn how real startups work</h3>
       <p class="hint" style="text-align:left">Short, plain-English guides to starting a real business. No jargon, no fluff.</p>
       <ul class="learnlist">${GUIDES.map(([slug, title]) => `<li><a href="learn/${slug}">${esc(title)}</a></li>`).join('')}</ul>
-      <div class="menulist"><a href="learn/">${ic('book')} All guides</a><a href="privacy">${ic('detective')} Privacy policy</a></div>`);
+      <div class="menulist"><a href="learn/">${ic('book')} All guides</a><a href="how-to-play">${ic('scroll')} How to play</a><a href="glossary">${ic('book')} Startup glossary</a><a href="about">${ic('bulb')} About</a><a href="contact">${ic('mail')} Contact</a><a href="privacy">${ic('detective')} Privacy policy</a></div>`);
     modal.querySelector('.modal').classList.add('menu');
   }
   function settings() {
