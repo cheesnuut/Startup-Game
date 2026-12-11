@@ -137,6 +137,7 @@
     placeTut(target, spot, b);
   }
   function placeTut(target, spot, b) {
+    if (window.scrollY) window.scrollTo(0, 0); // tutorials point at the game, so bring it back into view first
     if (!target) { spot.style.cssText = 'left:50%;top:50%;width:0;height:0'; b.style.top = '30%'; return; }
     target.scrollIntoView({ block: 'nearest' });
     const r = target.getBoundingClientRect(), pad = 8;
