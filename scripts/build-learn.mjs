@@ -23,10 +23,16 @@ function picture(spec) {
   const [, scene, chars, caption] = m;
   if (!ART.scene[scene]) throw new Error(`Unknown scene "${scene}"`);
   const people = chars.split(',').map((c) => `<span class="${/^(bulby|idea:)/.test(c) ? 'big' : ''}">${character(c)}</span>`).join('');
-  return `<figure class="pic"><div class="stagepic"><div class="bg">${ART.scene[scene]()}</div><div class="chars">${people}</div></div><figcaption>${inline(caption)}</figcaption></figure>`;
+  return `<figure class="pic"><div class="stagepic" aria-hidden="true"><div class="bg">${ART.scene[scene]()}</div><div class="chars">${people}</div></div><figcaption>${inline(caption)}</figcaption></figure>`;
 }
 
 const SITE = 'https://howtostartup.party';
+/** '2026-12-11' -> '11 December 2026'. */
+const niceDate = (iso) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) throw new Error(`Bad date "${iso}"`);
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+};
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const inline = (t) => esc(t)
   .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -166,7 +172,7 @@ export function buildLearn(out, dir = 'content/learn', pagesDir = 'content/pages
     const body = `<article>
 <p class="crumbs"><a href="/learn/">Learn</a> · Guide ${i + 1} of ${guides.length}</p>
 <h1>${esc(g.title)}</h1>
-<p class="meta">${g.minutes} minute read · Plain English, no jargon</p>
+<p class="meta">${g.author ? `By ${esc(g.author)} · ` : ''}${g.updated ? `Updated <time datetime="${esc(g.updated)}">${niceDate(g.updated)}</time> · ` : ''}${g.minutes} minute read · Plain English, no jargon</p>
 ${g.html.replace('<p>', '<p class="lede">')}
 <div class="game"><b>Try it in the game:</b> ${inline(g.game)} <a href="/">Play How to Startup</a></div>
 </article>
@@ -177,12 +183,13 @@ ${nav}`;
 <h1>Learn how to start a startup</h1>
 <p class="lede">Short, plain-English guides for anyone curious about starting a business. No jargon, no hype: just the steps real founders take, from finding an idea to hiring a team.</p>
 <p>Start at the top and work down, or jump to whatever you need. Each guide takes a few minutes to read.</p>
-<ol class="guides">${guides.map((g) => `<li><a href="/learn/${g.slug}">${g.icon ? `<i class="gi">${character(g.icon)}</i>` : ''}<b>${esc(g.short)}</b><span>${esc(g.description)}</span></a></li>`).join('')}</ol>
+<ol class="guides">${guides.map((g) => `<li><a href="/learn/${g.slug}">${g.icon ? `<i class="gi" aria-hidden="true">${character(g.icon)}</i>` : ''}<b>${esc(g.short)}</b><span>${esc(g.description)}</span></a></li>`).join('')}</ol>
 <div class="game"><b>Want to practise first?</b> How to Startup is a free, silly game where you grow a pretend company from your bedroom to the moon. It's a fun way to feel how bills, hiring, investors and growth fit together. <a href="/">Play the game</a></div>
 </div>`;
   writeFileSync(`${out}/learn/index.html`, page({ title: 'Learn how to start a startup · How to Startup', description: 'Free plain-English guides to starting a startup: finding an idea, talking to customers, building a first version, money, registering, first customers, raising money and hiring.', path: '/learn/', body: index }));
   const urls = ['/', '/learn/', ...guides.map((g) => `/learn/${g.slug}`), ...pages.map((p) => `/${p.slug}`), '/privacy'];
-  writeFileSync(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+  const lastmod = Object.fromEntries(guides.filter((g) => g.updated).map((g) => [`/learn/${g.slug}`, g.updated]));
+  writeFileSync(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc>${lastmod[u] ? `<lastmod>${lastmod[u]}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`);
   writeFileSync(`${out}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
   return guides;
 }

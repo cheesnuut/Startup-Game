@@ -3,6 +3,7 @@
 // Scores live in one Durable Object with a small SQLite table, so there is no separate database to set up.
 import { DurableObject } from 'cloudflare:workers';
 import { validateFeedback, feedbackEmail, FEEDBACK_FROM } from './feedback.js';
+import { isBlockedName } from './names.js';
 
 const ENDINGS = ['ipo', 'acquired', 'profitable', 'retired', 'legend'];
 const LIST_SIZE = 50;
@@ -22,6 +23,7 @@ export function validate(body) {
   const earned = Number(body.earned), runId = String(body.runId || '');
   if (!player) return { error: 'Please enter your name.' };
   if (!company) return { error: 'Missing company name.' };
+  if (isBlockedName(player) || isBlockedName(company)) return { error: 'Please pick another name.' };
   if (!ENDINGS.includes(ending)) return { error: 'Only wins can join the Hall of Fame.' };
   if (!Number.isFinite(payout) || payout < 0) return { error: 'That payout looks wrong.' }; // no upper limit: any real number goes
   if (!Number.isFinite(earned) || earned < 0) return { error: 'That total looks wrong.' };
@@ -76,7 +78,9 @@ export class HallOfFame extends DurableObject {
   }
 
   top(limit) {
-    const rows = this.sql.exec('SELECT player, company, ending, payout, days, at FROM scores ORDER BY payout DESC, at ASC LIMIT ?', limit).toArray();
+    // Read a few extra rows so the list stays full after hiding any rude names added before the filter existed.
+    const rows = this.sql.exec('SELECT player, company, ending, payout, days, at FROM scores ORDER BY payout DESC, at ASC LIMIT ?', limit + 20).toArray()
+      .filter((r) => !isBlockedName(r.player) && !isBlockedName(r.company)).slice(0, limit);
     const total = this.sql.exec('SELECT COUNT(*) AS n FROM scores').one().n;
     return { entries: rows, total };
   }

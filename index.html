@@ -38,7 +38,7 @@
 :root{color-scheme:light;--sky:#7fd6ff;--sun:#ffd23f;--pink:#ff4f9a;--green:#2ecc71;--green-d:#1f9e55;--ink:#161616;--paper:#fffaf0;--soft:#fff1c9;--muted:#6b5f86}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--sky);color:var(--ink);font:16px/1.45 Nunito,ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-weight:600;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{background:var(--sky);color:var(--ink);font:16px/1.45 Nunito,ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-weight:600;overflow-x:hidden;overflow-y:auto;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
 h1,h2,h3,.num{font-family:Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:-.01em;line-height:1.1;margin:0}
 #app{height:100%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
@@ -61,6 +61,10 @@ h1,h2,h3,.num{font-family:Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing
 .sitelinks>*{flex:none}.sitelinks a{color:#fff;opacity:.85;text-decoration:none}.sitelinks a:hover{opacity:1;text-decoration:underline}
 .sitelinks .about{color:#ffd23f;opacity:1}
 @media (max-width:760px){.sitelinks{justify-content:flex-start}.sitelinks .about{display:none}}
+/* The game fills the screen; this short intro sits just below it for anyone who scrolls (and for search engines). */
+.home-intro{flex:1 0 100%;max-width:720px;margin:20px auto 28px;padding:18px 22px;background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);font-size:17px;line-height:1.6;font-weight:500}
+.home-intro h2{font-size:22px;margin:0 0 8px}.home-intro p{margin:0 0 10px}.home-intro p:last-child{margin:0}
+@media (max-width:760px){.home-intro{margin:16px 12px 24px;padding:16px}}
 .nojs{max-width:640px;margin:20px auto;padding:20px;background:#fffaf0;border:3px solid var(--ink);border-radius:18px;font-size:17px;line-height:1.6} /* always the last, stretchy row, whether or not the ad strip is showing */
 .world.open{grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr)}
 .stage{position:relative;overflow:hidden;min-height:0;border-right:3px solid transparent;isolation:isolate;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
@@ -101,7 +105,7 @@ button.place svg{width:18px;height:18px}
 .adbar{display:flex;align-items:center;justify-content:center;gap:6px;height:54px;padding:2px 0;border-bottom:3px solid var(--ink);background:#fff8e1;overflow:hidden}
 .adbar[hidden]{display:none}
 .adrail{display:none}
-body.with-rails{display:flex}
+body.with-rails{display:flex;flex-wrap:wrap;align-content:flex-start}
 body.with-rails #app{flex:1;min-width:0}
 body.with-rails .adrail:not([hidden]){display:flex;flex:none;width:184px;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#bfe9ff}
 body.with-rails #adLeft{border-right:3px solid var(--ink)}body.with-rails #adRight{border-left:3px solid var(--ink)}
@@ -297,7 +301,7 @@ table.money tr.sum td{border-bottom:0;font-family:Fredoka,sans-serif;font-size:1
 .tab{flex:none;min-height:44px;padding:8px 14px;border:3px solid var(--ink);border-bottom:0;border-radius:14px 14px 0 0;background:#fff;font-family:Fredoka,sans-serif;font-size:16px;position:relative}
 .tab[aria-selected=true]{background:var(--pink);color:#fff}
 .tab .new{position:absolute;top:-9px;right:-6px;background:var(--green);color:#fff;font-size:11px;border:2px solid var(--ink);border-radius:99px;padding:0 6px}
-.pane{overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch}
+.pane{overflow-y:auto;overscroll-behavior:contain;padding:14px;-webkit-overflow-scrolling:touch}
 .hint{color:var(--muted);font-size:14px;margin:0 0 10px}
 .sect{font-size:19px;margin:6px 0 4px;display:flex;align-items:center;gap:6px}
 .sect+.hint{margin-bottom:10px}
@@ -450,6 +454,11 @@ button.row.firing.trouble:not(:disabled){background:#ffe3e3;border-color:#ff4f6d
 </div>
 <noscript><style>body{overflow:auto}#app{height:auto}</style><div class="nojs"><h1>How to Startup</h1><p>How to Startup is a free, silly browser game about building a company. Tap your big idea to earn money, hire helpers from your little sibling to grandmas who code, pay your bills, take money from investors and grow from your bedroom to the Moon. Every dollar in it is pretend.</p><p>The game needs JavaScript turned on. Meanwhile, you can read our free, plain-English <a href="learn/">guides to starting a real startup</a>, see <a href="how-to-play">how to play</a>, or look up business words in the <a href="glossary">startup glossary</a>.</p><p><a href="about">About</a> · <a href="contact">Contact</a> · <a href="privacy">Privacy policy</a></p></div></noscript>
 <aside class="adrail" id="adRight" hidden aria-label="Advertisement"><span class="adlabel">Ad</span><div class="adslot"></div></aside>
+<section class="home-intro" aria-labelledby="introTitle">
+  <h2 id="introTitle">About How to Startup</h2>
+  <p>How to Startup is a free browser game about building a company, with fake money and real lessons. You start in your bedroom with one idea, hire helpers, pay rent and taxes, take investor money and try to grow all the way to the Moon. Every funny disaster comes with a real-life tip.</p>
+  <p>Want the real thing? Our <a href="learn/">15 free guides</a> explain how to find an idea, set a price, win your first customers and keep cash in the bank, all in plain English. New to the game? Read <a href="how-to-play">how to play</a>, or look up a word in the <a href="glossary">startup glossary</a>.</p>
+</section>
 <div class="pauseshade" id="pauseShade" hidden><div><b>Paused</b><p>Your company is taking a nap. Nothing earns, nothing is due and no surprises happen until you're back.</p><button class="btn sun" data-act="resume">Resume</button></div></div>
 <div id="toasts" aria-live="polite"></div>
 <script src="js/ads-config.js"></script>
