@@ -181,8 +181,8 @@ ${nav}`;
   });
   const index = `<div class="card">
 <h1>Learn how to start a startup</h1>
-<p class="lede">Short, plain-English guides for anyone curious about starting a business. No jargon, no hype: just the steps real founders take, from finding an idea to hiring a team.</p>
-<p>Start at the top and work down, or jump to whatever you need. Each guide takes a few minutes to read.</p>
+<p class="lede">Plain-English guides for anyone curious about starting a business. No jargon, no hype: just the steps real founders take, from finding an idea to hiring a team, with worked examples and checklists.</p>
+<p>Start at the top and work down, or jump to whatever you need. Each guide takes about five minutes to read.</p>
 <ol class="guides">${guides.map((g) => `<li><a href="/learn/${g.slug}">${g.icon ? `<i class="gi" aria-hidden="true">${character(g.icon)}</i>` : ''}<b>${esc(g.short)}</b><span>${esc(g.description)}</span></a></li>`).join('')}</ol>
 <div class="game"><b>Want to practise first?</b> How to Startup is a free, silly game where you grow a pretend company from your bedroom to the moon. It's a fun way to feel how bills, hiring, investors and growth fit together. <a href="/">Play the game</a></div>
 </div>`;

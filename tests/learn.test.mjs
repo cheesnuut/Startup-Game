@@ -13,7 +13,8 @@ test('the Learn guides build into real pages with working links', () => {
   for (const p of ['about', 'contact', 'how-to-play', 'glossary']) { assert.ok(existsSync(`${out}/${p}.html`), `${p} page built`); pages.add(`/${p}`); }
   for (const g of guides) {
     const words = g.body.split(/\s+/).length;
-    assert.ok(words >= 150 && words <= 450, `${g.slug} is substantial but short (${words} words)`);
+    assert.ok(words >= 700 && words <= 1600, `${g.slug} is a full guide but still readable (${words} words)`);
+    assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(g.updated || ''), `${g.slug} has an updated date`);
     assert.ok(g.html.includes('class="pic"'), `${g.slug} has an illustration`);
     const html = readFileSync(`${out}/learn/${g.slug}.html`, 'utf8');
     assert.ok(html.includes(`<link rel="canonical" href="https://howtostartup.party/learn/${g.slug}">`));
